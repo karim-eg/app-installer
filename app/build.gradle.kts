@@ -1,0 +1,87 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+val admobAppId = providers.gradleProperty("admobAppId").get()
+val admobNativeId = providers.gradleProperty("admobNativeId").get()
+// Google's public test ids: always used in debug so debug builds never show real ads.
+val testAppId = "ca-app-pub-3940256099942544~3347511713"
+val testNativeId = "ca-app-pub-3940256099942544/2247696110"
+
+android {
+    namespace = "com.karim_eg.installer"
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
+
+    defaultConfig {
+        applicationId = "com.karim_eg.app_installer"
+        minSdk = 24
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    signingConfigs {
+        create("testBuild") {
+            storeFile = rootProject.file("ci/installer-test.jks")
+            storePassword = "installer"
+            keyAlias = "installer"
+            keyPassword = "installer"
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "[d] App Installer"
+            manifestPlaceholders["admobAppId"] = testAppId
+            buildConfigField("String", "NATIVE_AD_UNIT_ID", "\"$testNativeId\"")
+            signingConfig = signingConfigs.getByName("testBuild")
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            manifestPlaceholders["appLabel"] = "App Installer"
+            manifestPlaceholders["admobAppId"] = admobAppId
+            buildConfigField("String", "NATIVE_AD_UNIT_ID", "\"$admobNativeId\"")
+            signingConfig = signingConfigs.getByName("testBuild")
+        }
+    }
+
+    packaging {
+        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    implementation(project(":shared"))
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.play.services.ads)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.ui)
+    implementation(libs.compose.runtime)
+}

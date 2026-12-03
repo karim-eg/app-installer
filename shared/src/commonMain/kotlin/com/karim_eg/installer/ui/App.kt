@@ -1,0 +1,514 @@
+package com.karim_eg.installer.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.isSystemInDarkTheme
+
+private fun mb(bytes: Long, unit: String): String {
+    val tenths = (bytes * 10 / (1024 * 1024)).coerceAtLeast(1)
+    return "${tenths / 10}.${tenths % 10} $unit"
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun InstallerApp(
+    state: UiState,
+    actions: Actions,
+    adSlot: @Composable () -> Unit,
+) {
+    val s = if (state.arabic) ArStrings else EnStrings
+    val dark = when (state.theme) {
+        ThemeMode.System -> isSystemInDarkTheme()
+        ThemeMode.Light -> false
+        ThemeMode.Dark -> true
+    }
+    val direction = if (state.arabic) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+        MaterialTheme(colorScheme = if (dark) DarkColors else LightColors) {
+            var tab by rememberSaveable { mutableIntStateOf(0) }
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    CenterAlignedTopAppBar(
+                        title = { Text(s.appName, fontWeight = FontWeight.SemiBold) },
+                        colors = androidx.compose.material3.TopAppBarDefaults.centerAlignedTopAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.background,
+                        ),
+                    )
+                },
+                bottomBar = {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                        NavItem(tab == 0, { tab = 0 }, Icons.Default.Home, s.tabHome)
+                        NavItem(tab == 1, { tab = 1 }, Icons.AutoMirrored.Filled.List, s.tabHistory)
+                        NavItem(tab == 2, { tab = 2 }, Icons.Default.Settings, s.tabSettings)
+                    }
+                },
+            ) { padding ->
+                Box(Modifier.padding(padding).fillMaxSize()) {
+                    when (tab) {
+                        0 -> HomeTab(state, actions, s, adSlot)
+                        1 -> HistoryTab(state, actions, s)
+                        else -> SettingsTab(state, actions, s)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.NavItem(
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: ImageVector,
+    label: String,
+) {
+    // Only the selected item shows its label (Karim's rule for bottom navigation).
+    NavigationBarItem(
+        selected = selected,
+        onClick = onClick,
+        icon = { Icon(icon, contentDescription = label) },
+        label = { Text(label) },
+        alwaysShowLabel = false,
+    )
+}
+
+@Composable
+private fun HomeTab(state: UiState, actions: Actions, s: Strings, adSlot: @Composable () -> Unit) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item {
+            when (val p = state.phase) {
+                Phase.Idle -> PickCard(s, actions)
+                Phase.Analyzing -> BigCard {
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        CircularProgressIndicator()
+                        Text(s.analyzing, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                is Phase.Ready -> ReadyCard(p.details, state.canInstall, s, actions)
+                is Phase.Installing -> InstallingCard(p, s)
+                is Phase.Success -> SuccessCard(p.details, s, actions)
+                is Phase.Failed -> FailedCard(p, s, actions)
+            }
+        }
+        item { adSlot() }
+    }
+}
+
+@Composable
+private fun BigCard(content: @Composable () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(20.dp)) { content() }
+    }
+}
+
+@Composable
+private fun RoundIcon(icon: ImageVector, size: Int = 72, tint: Boolean = true) {
+    Box(
+        Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icon, null,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size((size / 2).dp),
+        )
+    }
+}
+
+@Composable
+private fun PickCard(s: Strings, actions: Actions) {
+    BigCard {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            RoundIcon(Icons.Default.Add, 84)
+            Text(
+                s.pickTitle,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                textAlignCenter = true,
+            )
+            Text(
+                s.pickSub,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlignCenter = true,
+            )
+            Chip(s.formats)
+            Spacer(Modifier.height(4.dp))
+            Button(
+                onClick = actions::pickFile,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(18.dp),
+            ) { Text(s.chooseFile, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+        }
+    }
+}
+
+@Composable
+private fun Text(
+    text: String,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium,
+    color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
+    fontWeight: FontWeight? = null,
+    fontSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+    textAlignCenter: Boolean = false,
+    maxLines: Int = Int.MAX_VALUE,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.material3.Text(
+        text = text,
+        style = style,
+        color = color,
+        fontWeight = fontWeight,
+        fontSize = fontSize,
+        textAlign = if (textAlignCenter) androidx.compose.ui.text.style.TextAlign.Center else null,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun Chip(text: String) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun AppHeader(d: PackageDetails) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (d.icon != null) {
+            Image(
+                d.icon, null,
+                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)),
+                contentScale = ContentScale.Fit,
+            )
+        } else {
+            RoundIcon(Icons.Default.Add, 64)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(d.label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2)
+            if (d.packageName.isNotEmpty()) {
+                Text(d.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Fact(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(start = 16.dp))
+    }
+}
+
+@Composable
+private fun ReadyCard(d: PackageDetails, canInstall: Boolean, s: Strings, actions: Actions) {
+    BigCard {
+        AppHeader(d)
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(d.kind.label)
+            Chip(mb(d.sizeBytes, s.unitMb))
+        }
+        Spacer(Modifier.height(8.dp))
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            if (d.versionName.isNotEmpty()) Fact(s.version, d.versionName)
+            if (d.installedVersion != null) Fact(s.installedNow, d.installedVersion)
+            if (d.splitCount > 1) Fact(s.splits, d.splitCount.toString())
+            if (d.permissionCount > 0) Fact(s.permissions, d.permissionCount.toString())
+        }
+        Spacer(Modifier.height(16.dp))
+        when {
+            d.kind == PackageKind.Aab -> {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                    Icon(Icons.Default.Warning, null, tint = MaterialTheme.colorScheme.secondary)
+                    Column {
+                        Text(s.aabTitle, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(4.dp))
+                        Text(s.aabBody, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                OutlinedButton(onClick = actions::reset, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text(s.cancel) }
+            }
+            !canInstall -> {
+                Text(s.allowTitle, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Text(s.allowBody, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = actions::allowInstalls, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.allowButton, fontWeight = FontWeight.SemiBold) }
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = actions::reset, modifier = Modifier.fillMaxWidth()) { Text(s.cancel) }
+            }
+            else -> {
+                Button(onClick = actions::install, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.install, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = actions::reset, modifier = Modifier.fillMaxWidth()) { Text(s.cancel) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InstallingCard(p: Phase.Installing, s: Strings) {
+    BigCard {
+        AppHeader(p.details)
+        Spacer(Modifier.height(20.dp))
+        Text(s.installing, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(10.dp))
+        LinearProgressIndicator(
+            progress = { p.progress.coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
+        )
+    }
+}
+
+@Composable
+private fun SuccessCard(d: PackageDetails, s: Strings, actions: Actions) {
+    BigCard {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            RoundIcon(Icons.Default.Check, 84)
+            Text(s.successTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(d.label, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, textAlignCenter = true)
+            Spacer(Modifier.height(4.dp))
+            Button(onClick = { actions.openApp(d.packageName) }, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.open, fontWeight = FontWeight.SemiBold) }
+            TextButton(onClick = actions::reset, modifier = Modifier.fillMaxWidth()) { Text(s.done) }
+        }
+    }
+}
+
+@Composable
+private fun FailedCard(p: Phase.Failed, s: Strings, actions: Actions) {
+    val msg = when (p.reason) {
+        FailReason.Blocked -> s.failBlocked
+        FailReason.Conflict -> s.failConflict
+        FailReason.Incompatible -> s.failIncompatible
+        FailReason.Invalid -> s.failInvalid
+        FailReason.Storage -> s.failStorage
+        FailReason.Aborted -> s.failAborted
+        FailReason.Unsupported -> s.invalidFile
+        FailReason.Other -> s.failOther
+    }
+    BigCard {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            RoundIcon(Icons.Default.Close, 84)
+            Text(s.failedTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(msg, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlignCenter = true)
+            if (p.detail.isNotEmpty() && p.reason == FailReason.Other) {
+                Text(p.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlignCenter = true)
+            }
+            Spacer(Modifier.height(4.dp))
+            Button(onClick = actions::reset, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.tryAgain, fontWeight = FontWeight.SemiBold) }
+        }
+    }
+}
+
+@Composable
+private fun HistoryTab(state: UiState, actions: Actions, s: Strings) {
+    var ask by remember { mutableStateOf(false) }
+    if (state.history.isEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                RoundIcon(Icons.AutoMirrored.Filled.List, 72)
+                Text(s.historyEmpty, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        return
+    }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            // One card, rows inside: lists should look like lists.
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            ) {
+                Column(Modifier.padding(vertical = 8.dp)) {
+                    state.history.forEachIndexed { i, h ->
+                        if (i > 0) androidx.compose.material3.HorizontalDivider(
+                            Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            RoundIcon(if (h.ok) Icons.Default.Check else Icons.Default.Close, 40)
+                            Column(Modifier.weight(1f)) {
+                                Text(h.label, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(
+                                    listOf(h.versionName, h.timeText).filter { it.isNotEmpty() }.joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                            }
+                            Text(
+                                if (h.ok) s.installedOk else s.installedFail,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            TextButton(onClick = { ask = true }, modifier = Modifier.fillMaxWidth()) { Text(s.historyClear) }
+        }
+    }
+    if (ask) {
+        AlertDialog(
+            onDismissRequest = { ask = false },
+            title = { Text(s.clearAsk) },
+            confirmButton = { TextButton(onClick = { ask = false; actions.clearHistory() }) { Text(s.yes) } },
+            dismissButton = { TextButton(onClick = { ask = false }) { Text(s.no) } },
+        )
+    }
+}
+
+@Composable
+private fun SettingsTab(state: UiState, actions: Actions, s: Strings) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item {
+            SettingsSection(s.appearance) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceChip(state.theme == ThemeMode.System, s.themeSystem) { actions.setTheme(ThemeMode.System) }
+                    ChoiceChip(state.theme == ThemeMode.Light, s.themeLight) { actions.setTheme(ThemeMode.Light) }
+                    ChoiceChip(state.theme == ThemeMode.Dark, s.themeDark) { actions.setTheme(ThemeMode.Dark) }
+                }
+            }
+        }
+        item {
+            SettingsSection(s.language) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceChip(state.lang == Lang.System, s.langSystem) { actions.setLang(Lang.System) }
+                    ChoiceChip(state.lang == Lang.English, "English") { actions.setLang(Lang.English) }
+                    ChoiceChip(state.lang == Lang.Arabic, "العربية") { actions.setLang(Lang.Arabic) }
+                }
+            }
+        }
+        item {
+            SettingsSection(s.about) {
+                Fact(s.versionLabel, state.appVersion)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSection(title: String, content: @Composable () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun ChoiceChip(selected: Boolean, label: String, onClick: () -> Unit) {
+    FilterChip(selected = selected, onClick = onClick, label = { Text(label) })
+}

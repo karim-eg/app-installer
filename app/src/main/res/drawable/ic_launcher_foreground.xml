@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Box with a down arrow, inside the 66dp safe zone -->
+    <path android:fillColor="#FFFFFF" android:pathData="M36,50 L36,72 Q36,76 40,76 L68,76 Q72,76 72,72 L72,50 L65,50 L65,69 L43,69 L43,50 Z" />
+    <path android:fillColor="#F59F00" android:pathData="M50.5,30 L57.5,30 L57.5,48 L64,48 L54,60 L44,48 L50.5,48 Z" />
+</vector>

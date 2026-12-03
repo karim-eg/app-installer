@@ -1,0 +1,186 @@
+package com.karim_eg.installer
+
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
+import android.net.Uri
+import android.os.Build
+import android.os.LocaleList
+import android.provider.OpenableColumns
+import androidx.compose.ui.graphics.asImageBitmap
+import com.karim_eg.installer.ui.PackageDetails
+import com.karim_eg.installer.ui.PackageKind
+import org.json.JSONObject
+import java.io.File
+import java.util.Locale
+import java.util.zip.ZipFile
+
+/** A file we copied into cache and looked at. [apkEntries] is the list of APKs to install (zip entry names), empty for a plain APK. */
+class Analyzed(
+    val details: PackageDetails,
+    val file: File,
+    val kind: PackageKind,
+    val apkEntries: List<String>,
+)
+
+object PackageAnalyzer {
+
+    fun analyze(ctx: Context, uri: Uri): Analyzed? {
+        val dir = File(ctx.cacheDir, "incoming").apply { deleteRecursively(); mkdirs() }
+        var name = "package"
+        ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst() && !it.isNull(0)) name = it.getString(0)
+        }
+        if (name == "package") uri.lastPathSegment?.let { name = it.substringAfterLast('/') }
+        val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val file = File(dir, safe)
+        ctx.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } } ?: return null
+        return analyzeFile(ctx, file, name)
+    }
+
+    private fun analyzeFile(ctx: Context, file: File, displayName: String): Analyzed? {
+        val zip = try { ZipFile(file) } catch (_: Exception) { return null }
+        zip.use { z ->
+            val names = z.entries().asSequence().map { it.name }.toList()
+            val set = names.toHashSet()
+            val isAab = names.any { it.startsWith("base/manifest/") } || set.contains("BundleConfig.pb")
+            if (isAab) {
+                val details = PackageDetails(
+                    fileName = displayName, kind = PackageKind.Aab,
+                    label = displayName.substringBeforeLast('.'),
+                    packageName = "", versionName = "", sizeBytes = file.length(),
+                    splitCount = 0, permissionCount = 0, icon = null, installedVersion = null,
+                )
+                return Analyzed(details, file, PackageKind.Aab, emptyList())
+            }
+            if (set.contains("AndroidManifest.xml")) {
+                val d = fromApkFile(ctx, file, displayName, PackageKind.Apk, 1, file.length(), null) ?: return null
+                return Analyzed(d, file, PackageKind.Apk, emptyList())
+            }
+            val hasToc = set.contains("toc.pb")
+            var apks = names.filter { it.endsWith(".apk", true) && !it.endsWith("/") }
+            if (hasToc) apks = apks.filter { it.startsWith("splits/") }
+            if (apks.isEmpty()) return null
+            val kind = when {
+                set.contains("manifest.json") -> PackageKind.Xapk
+                set.contains("info.json") -> PackageKind.Apkm
+                else -> PackageKind.Apks
+            }
+            val chosen = SplitPicker.pick(ctx, apks)
+            val base = SplitPicker.baseOf(chosen)
+            val baseFile = File(file.parentFile, "base-extracted.apk")
+            z.getInputStream(z.getEntry(base)).use { i -> baseFile.outputStream().use { i.copyTo(it) } }
+            val fallback = readJson(z, "manifest.json") ?: readJson(z, "info.json")
+            val d = fromApkFile(ctx, baseFile, displayName, kind, chosen.size, file.length(), fallback)
+                ?: return null
+            baseFile.delete()
+            return Analyzed(d, file, kind, chosen)
+        }
+    }
+
+    private fun readJson(z: ZipFile, name: String): JSONObject? = try {
+        z.getEntry(name)?.let { JSONObject(z.getInputStream(it).bufferedReader().readText()) }
+    } catch (_: Exception) { null }
+
+    private fun fromApkFile(
+        ctx: Context, apk: File, displayName: String, kind: PackageKind,
+        splitCount: Int, size: Long, json: JSONObject?,
+    ): PackageDetails? {
+        val pm = ctx.packageManager
+        val info = pm.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_PERMISSIONS)
+        if (info == null && json == null) return null
+        var label = displayName.substringBeforeLast('.')
+        var icon: android.graphics.Bitmap? = null
+        val pkg = info?.packageName ?: json?.optString("package_name").orEmpty()
+        if (info != null) {
+            val ai = info.applicationInfo
+            if (ai != null) {
+                ai.sourceDir = apk.absolutePath
+                ai.publicSourceDir = apk.absolutePath
+                try { ai.loadLabel(pm).toString().takeIf { it.isNotBlank() }?.let { label = it } } catch (_: Exception) {}
+                try { icon = toBitmap(ai.loadIcon(pm)) } catch (_: Exception) {}
+            }
+        } else {
+            json?.optString("name")?.takeIf { it.isNotBlank() }?.let { label = it }
+        }
+        val version = info?.versionName ?: json?.optString("version_name").orEmpty()
+        val installed = try {
+            if (pkg.isNotEmpty()) pm.getPackageInfo(pkg, 0).versionName ?: "?" else null
+        } catch (_: Exception) { null }
+        return PackageDetails(
+            fileName = displayName, kind = kind, label = label, packageName = pkg,
+            versionName = version, sizeBytes = size, splitCount = splitCount,
+            permissionCount = info?.requestedPermissions?.size ?: 0,
+            icon = icon?.asImageBitmap(), installedVersion = installed,
+        )
+    }
+
+    private fun toBitmap(d: Drawable): Bitmap {
+        val w = d.intrinsicWidth.coerceIn(1, 256).takeIf { d.intrinsicWidth > 0 } ?: 192
+        val h = d.intrinsicHeight.coerceIn(1, 256).takeIf { d.intrinsicHeight > 0 } ?: 192
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        d.setBounds(0, 0, w, h)
+        d.draw(c)
+        return b
+    }
+}
+
+/** Chooses which APKs of a split package fit this device (CPU, screen density, languages). */
+object SplitPicker {
+    private val abis = setOf("arm64_v8a", "armeabi_v7a", "armeabi", "x86", "x86_64", "mips", "mips64")
+    private val densities = linkedMapOf(
+        "ldpi" to 120, "mdpi" to 160, "tvdpi" to 213, "hdpi" to 240,
+        "xhdpi" to 320, "xxhdpi" to 480, "xxxhdpi" to 640,
+    )
+
+    private fun stem(entry: String) = entry.substringAfterLast('/').removeSuffix(".apk").removeSuffix(".APK")
+
+    /** The config token of a split name (like "arm64_v8a"), or null for a base or feature split. */
+    private fun configOf(entry: String): String? {
+        val n = stem(entry)
+        return when {
+            n.startsWith("split_config.") -> n.removePrefix("split_config.")
+            n.startsWith("config.") -> n.removePrefix("config.")
+            n.startsWith("base-master") -> null
+            n.startsWith("base-") -> n.removePrefix("base-")
+            n.contains("-") -> n.substringAfterLast('-').takeIf { isConfig(it) }
+            else -> null
+        }?.replace('-', '_')
+    }
+
+    private fun isConfig(t: String) =
+        t in abis || t in densities || Regex("^[a-z]{2,3}(_[A-Za-z0-9]+)?$").matches(t)
+
+    fun baseOf(entries: List<String>): String {
+        val noConfig = entries.filter { configOf(it) == null }
+        return noConfig.firstOrNull { stem(it) == "base" || stem(it).startsWith("base-master") }
+            ?: noConfig.firstOrNull { !stem(it).startsWith("split_") }
+            ?: noConfig.firstOrNull() ?: entries.first()
+    }
+
+    fun pick(ctx: Context, all: List<String>): List<String> {
+        if (all.size == 1) return all
+        val deviceAbis = Build.SUPPORTED_ABIS.map { it.replace('-', '_') }
+        val dpi = ctx.resources.displayMetrics.densityDpi
+        val nearest = densities.entries.minByOrNull { Math.abs(it.value - dpi) }!!.key
+        val langs = LocaleList.getDefault().let { l -> (0 until l.size()).map { l[it].language } }.toMutableSet()
+            .apply { add("en"); add(Locale.getDefault().language) }
+        val out = mutableListOf<String>()
+        // ABI: only the best match for this device.
+        val bestAbi = deviceAbis.firstOrNull { a -> all.any { configOf(it) == a } }
+        for (e in all) {
+            val c = configOf(e)
+            val keep = when {
+                c == null -> true
+                c in abis -> c == bestAbi
+                c in densities -> c == nearest
+                else -> c.substringBefore('_') in langs
+            }
+            if (keep) out += e
+        }
+        return out.ifEmpty { all }
+    }
+}
