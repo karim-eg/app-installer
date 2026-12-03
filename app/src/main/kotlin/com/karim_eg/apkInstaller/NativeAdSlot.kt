@@ -57,11 +57,11 @@ fun NativeAdSlot(arabic: Boolean, dark: Boolean) {
 private fun dp(c: Context, v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), c.resources.displayMetrics).toInt()
 
 private fun buildView(c: Context, dark: Boolean, arabic: Boolean): NativeAdView {
-    val card = if (dark) "#171A23".toColorInt() else Color.WHITE
-    val text = if (dark) "#E6E8F2".toColorInt() else "#181B26".toColorInt()
-    val sub = if (dark) "#B0B5CC".toColorInt() else "#515670".toColorInt()
-    val primary = if (dark) "#9DB0FF".toColorInt() else "#3B5BDB".toColorInt()
-    val onPrimary = if (dark) "#0E1A55".toColorInt() else Color.WHITE
+    val card = if (dark) "#14171F".toColorInt() else Color.WHITE
+    val text = if (dark) "#ECEEF5".toColorInt() else "#14171F".toColorInt()
+    val sub = if (dark) "#9AA1B5".toColorInt() else "#5B6070".toColorInt()
+    val primary = if (dark) "#FFB020".toColorInt() else "#9A5B00".toColorInt()
+    val onPrimary = if (dark) "#1A1200".toColorInt() else Color.WHITE
     val amber = "#F59F00".toColorInt()
 
     val root = NativeAdView(c)
