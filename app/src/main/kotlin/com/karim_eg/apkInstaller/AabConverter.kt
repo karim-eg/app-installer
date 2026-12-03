@@ -1,4 +1,4 @@
-package com.karim_eg.installer
+package com.karim_eg.apkInstaller
 
 import com.android.apksig.ApkSigner
 import java.io.ByteArrayOutputStream

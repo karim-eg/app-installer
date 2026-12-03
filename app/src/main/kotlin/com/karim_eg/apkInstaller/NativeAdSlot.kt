@@ -1,4 +1,4 @@
-package com.karim_eg.installer
+package com.karim_eg.apkInstaller
 
 import android.content.Context
 import android.graphics.Color
