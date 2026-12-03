@@ -56,6 +56,11 @@ class MainActivity : ComponentActivity() {
     private fun handle(i: Intent?) {
         val uri: Uri? = when (i?.action) {
             Intent.ACTION_VIEW -> i.data
+            Intent.ACTION_SEND -> if (android.os.Build.VERSION.SDK_INT >= 33) {
+                i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION") i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            }
             else -> null
         }
         if (uri != null) AppModel.open(uri)
