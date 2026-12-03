@@ -60,9 +60,9 @@ private fun buildView(c: Context, dark: Boolean, arabic: Boolean): NativeAdView 
     val card = if (dark) "#14171F".toColorInt() else Color.WHITE
     val text = if (dark) "#ECEEF5".toColorInt() else "#14171F".toColorInt()
     val sub = if (dark) "#9AA1B5".toColorInt() else "#5B6070".toColorInt()
-    val primary = if (dark) "#FFB020".toColorInt() else "#9A5B00".toColorInt()
-    val onPrimary = if (dark) "#1A1200".toColorInt() else Color.WHITE
-    val amber = "#F59F00".toColorInt()
+    val primary = if (dark) "#3DDC84".toColorInt() else "#00794A".toColorInt()
+    val onPrimary = if (dark) "#002111".toColorInt() else Color.WHITE
+    val amber = "#3DDC84".toColorInt()
 
     val root = NativeAdView(c)
     root.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
