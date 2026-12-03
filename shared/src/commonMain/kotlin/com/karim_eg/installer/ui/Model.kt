@@ -52,6 +52,8 @@ data class UiState(
     val arabic: Boolean = false,
     val canInstall: Boolean = true,
     val appVersion: String = "",
+    /** True when the consent SDK says the user must be able to reopen the ads privacy form. */
+    val privacyOptionsRequired: Boolean = false,
 )
 
 interface Actions {
@@ -63,4 +65,5 @@ interface Actions {
     fun clearHistory()
     fun setTheme(mode: ThemeMode)
     fun setLang(lang: Lang)
+    fun showPrivacyOptions()
 }

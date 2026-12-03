@@ -82,6 +82,7 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.play.services.ads)
+    implementation(libs.ump)
     implementation(libs.apksig)
     testImplementation(libs.test.junit)
     implementation(libs.compose.foundation)
