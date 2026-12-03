@@ -28,6 +28,7 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
+import com.karim_eg.apkInstaller.BuildConfig
 
 /** One native ad, drawn in the app's own colors. Nothing is shown until an ad has loaded. */
 @Composable

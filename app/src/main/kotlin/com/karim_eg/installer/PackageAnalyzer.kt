@@ -16,6 +16,7 @@ import org.json.JSONObject
 import java.io.File
 import java.util.Locale
 import java.util.zip.ZipFile
+import com.karim_eg.apkInstaller.R
 
 /** A file we copied into cache and looked at. [apkEntries] is the list of APKs to install (zip entry names), empty for a plain APK. */
 class Analyzed(

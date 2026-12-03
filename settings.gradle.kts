@@ -19,6 +19,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AppInstaller"
+rootProject.name = "ApkInstaller"
 include(":shared")
 include(":app")

@@ -12,15 +12,15 @@ val testAppId = "ca-app-pub-3940256099942544~3347511713"
 val testNativeId = "ca-app-pub-3940256099942544/2247696110"
 
 android {
-    namespace = "com.karim_eg.installer"
+    namespace = "com.karim_eg.apkInstaller"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
-        applicationId = "com.karim_eg.app_installer"
+        applicationId = "com.karim_eg.apkInstaller"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
     }
 
     compileOptions {

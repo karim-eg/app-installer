@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import com.karim_eg.installer.ui.FailReason
 import com.karim_eg.installer.ui.HistoryItem
@@ -27,6 +28,8 @@ import org.json.JSONObject
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
+import androidx.core.content.edit
+import com.karim_eg.apkInstaller.BuildConfig
 
 object AppModel {
     private lateinit var app: Application
@@ -43,10 +46,13 @@ object AppModel {
         val lang = Lang.entries.getOrElse(prefs.getInt("lang", 0)) { Lang.System }
         _state.value = UiState(
             theme = theme, lang = lang, arabic = isArabic(lang),
-            history = loadHistory(), canInstall = app.packageManager.canRequestPackageInstalls(),
+            history = loadHistory(), canInstall = canInstall(),
             appVersion = BuildConfig.VERSION_NAME,
         )
     }
+
+    private fun canInstall(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.packageManager.canRequestPackageInstalls() else true
 
     private fun isArabic(lang: Lang) = when (lang) {
         Lang.Arabic -> true
@@ -55,11 +61,11 @@ object AppModel {
     }
 
     fun refreshPermission() {
-        _state.update { it.copy(canInstall = app.packageManager.canRequestPackageInstalls(), arabic = isArabic(it.lang)) }
+        _state.update { it.copy(canInstall = canInstall(), arabic = isArabic(it.lang)) }
     }
 
-    fun setTheme(m: ThemeMode) { prefs.edit().putInt("theme", m.ordinal).apply(); _state.update { it.copy(theme = m) } }
-    fun setLang(l: Lang) { prefs.edit().putInt("lang", l.ordinal).apply(); _state.update { it.copy(lang = l, arabic = isArabic(l)) } }
+    fun setTheme(m: ThemeMode) { prefs.edit { putInt("theme", m.ordinal) }; _state.update { it.copy(theme = m) } }
+    fun setLang(l: Lang) { prefs.edit { putInt("lang", l.ordinal) }; _state.update { it.copy(lang = l, arabic = isArabic(l)) } }
 
     fun open(uri: Uri) {
         _state.update { it.copy(phase = Phase.Analyzing) }
@@ -86,7 +92,7 @@ object AppModel {
 
     fun install() {
         val a = current ?: return
-        if (!app.packageManager.canRequestPackageInstalls()) { refreshPermission(); return }
+        if (!canInstall()) { refreshPermission(); return }
         _state.update { it.copy(phase = Phase.Installing(a.details, 0f)) }
         scope.launch {
             try {
@@ -129,9 +135,11 @@ object AppModel {
     }
 
     fun allowInstalls() {
-        val i = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}"))
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        app.startActivity(i)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val i = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}"))
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            app.startActivity(i)
+        }
     }
 
     fun clearHistory() { prefs.edit().remove("history").apply(); _state.update { it.copy(history = emptyList()) } }
