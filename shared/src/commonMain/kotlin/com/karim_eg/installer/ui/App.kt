@@ -519,5 +519,23 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun ChoiceChip(selected: Boolean, label: String, onClick: () -> Unit) {
-    FilterChip(selected = selected, onClick = onClick, label = { Text(label) })
+    val c = MaterialTheme.colorScheme
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) },
+        shape = RoundedCornerShape(12.dp),
+        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            labelColor = c.onSurfaceVariant,
+            selectedContainerColor = c.primaryContainer,
+            selectedLabelColor = c.primary,
+        ),
+        border = androidx.compose.material3.FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = c.outlineVariant,
+            selectedBorderColor = c.primary,
+        ),
+    )
 }
