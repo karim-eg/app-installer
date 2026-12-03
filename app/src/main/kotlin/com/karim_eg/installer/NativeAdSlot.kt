@@ -29,8 +29,9 @@ import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 import com.karim_eg.apkInstaller.BuildConfig
+import androidx.core.graphics.toColorInt
 
-/** One native ad, drawn in the app's own colors. Nothing is shown until an ad has loaded. */
+
 @Composable
 fun NativeAdSlot(arabic: Boolean, dark: Boolean) {
     val ctx = LocalContext.current
@@ -49,19 +50,19 @@ fun NativeAdSlot(arabic: Boolean, dark: Boolean) {
     AndroidView(
         modifier = Modifier.fillMaxWidth(),
         factory = { buildView(it, dark, arabic) },
-        update = { bind(it as NativeAdView, current) },
+        update = { bind(it, current) },
     )
 }
 
 private fun dp(c: Context, v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), c.resources.displayMetrics).toInt()
 
 private fun buildView(c: Context, dark: Boolean, arabic: Boolean): NativeAdView {
-    val card = if (dark) Color.parseColor("#171A23") else Color.WHITE
-    val text = if (dark) Color.parseColor("#E6E8F2") else Color.parseColor("#181B26")
-    val sub = if (dark) Color.parseColor("#B0B5CC") else Color.parseColor("#515670")
-    val primary = if (dark) Color.parseColor("#9DB0FF") else Color.parseColor("#3B5BDB")
-    val onPrimary = if (dark) Color.parseColor("#0E1A55") else Color.WHITE
-    val amber = Color.parseColor("#F59F00")
+    val card = if (dark) "#171A23".toColorInt() else Color.WHITE
+    val text = if (dark) "#E6E8F2".toColorInt() else "#181B26".toColorInt()
+    val sub = if (dark) "#B0B5CC".toColorInt() else "#515670".toColorInt()
+    val primary = if (dark) "#9DB0FF".toColorInt() else "#3B5BDB".toColorInt()
+    val onPrimary = if (dark) "#0E1A55".toColorInt() else Color.WHITE
+    val amber = "#F59F00".toColorInt()
 
     val root = NativeAdView(c)
     root.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -80,7 +81,7 @@ private fun buildView(c: Context, dark: Boolean, arabic: Boolean): NativeAdView 
     titles.addView(headline); titles.addView(advertiser)
     val badge = TextView(c).apply {
         this.text = if (arabic) "إعلان" else "Ad"
-        setTextColor(Color.parseColor("#2B1A00")); setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+        setTextColor("#2B1A00".toColorInt()); setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
         setPadding(dp(c, 8), dp(c, 2), dp(c, 8), dp(c, 2))
         background = GradientDrawable().apply { setColor(amber); cornerRadius = dp(c, 8).toFloat() }
     }
