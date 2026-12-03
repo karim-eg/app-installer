@@ -22,9 +22,12 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        AdConsent.gather(this)
         if (savedInstanceState == null) handle(intent)
         setContent {
             val state by AppModel.state.collectAsState()
+            val canAds by AdConsent.canRequestAds.collectAsState()
+            val privacyRequired by AdConsent.privacyOptionsRequired.collectAsState()
             val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                 if (uri != null) AppModel.open(uri)
             }
@@ -37,9 +40,10 @@ class MainActivity : ComponentActivity() {
                 override fun clearHistory() = AppModel.clearHistory()
                 override fun setTheme(mode: ThemeMode) = AppModel.setTheme(mode)
                 override fun setLang(lang: Lang) = AppModel.setLang(lang)
+                override fun showPrivacyOptions() = AdConsent.showPrivacyOptions(this@MainActivity)
             }
             val dark = when (state.theme) { ThemeMode.Dark -> true; ThemeMode.Light -> false; else -> isSystemInDarkTheme() }
-            InstallerApp(state, actions) { NativeAdSlot(state.arabic, dark) }
+            InstallerApp(state.copy(privacyOptionsRequired = privacyRequired), actions) { if (canAds) NativeAdSlot(state.arabic, dark) }
         }
     }
 

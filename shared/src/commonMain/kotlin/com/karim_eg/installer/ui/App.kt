@@ -495,6 +495,9 @@ private fun SettingsTab(state: UiState, actions: Actions, s: Strings) {
         item {
             SettingsSection(s.about) {
                 Fact(s.versionLabel, state.appVersion)
+                if (state.privacyOptionsRequired) {
+                    androidx.compose.material3.TextButton(onClick = { actions.showPrivacyOptions() }) { Text(s.adsPrivacy) }
+                }
             }
         }
     }
