@@ -5,15 +5,15 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-// Two colors only: a near-black neutral and one amber accent. The accent drives the
+// Two colors only: a near-black neutral and one green accent (Android green). The accent drives the
 // bottom-nav selection, buttons, and the arrow in the app icon.
 val DarkColors: ColorScheme = darkColorScheme(
-    primary = Color(0xFFFFB020),
-    onPrimary = Color(0xFF1A1200),
-    primaryContainer = Color(0xFF2B2108),
-    onPrimaryContainer = Color(0xFFFFD98A),
-    secondary = Color(0xFFFFB020),
-    onSecondary = Color(0xFF1A1200),
+    primary = Color(0xFF3DDC84),
+    onPrimary = Color(0xFF002111),
+    primaryContainer = Color(0xFF0F2A1B),
+    onPrimaryContainer = Color(0xFF9CF5C2),
+    secondary = Color(0xFF3DDC84),
+    onSecondary = Color(0xFF002111),
     background = Color(0xFF0B0D12),
     onBackground = Color(0xFFECEEF5),
     surface = Color(0xFF14171F),
@@ -24,11 +24,11 @@ val DarkColors: ColorScheme = darkColorScheme(
 )
 
 val LightColors: ColorScheme = lightColorScheme(
-    primary = Color(0xFF9A5B00),
+    primary = Color(0xFF00794A),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFEBC7),
-    onPrimaryContainer = Color(0xFF3A2400),
-    secondary = Color(0xFF9A5B00),
+    primaryContainer = Color(0xFFD6F5E3),
+    onPrimaryContainer = Color(0xFF002111),
+    secondary = Color(0xFF00794A),
     onSecondary = Color.White,
     background = Color(0xFFF8F7F4),
     onBackground = Color(0xFF14171F),
