@@ -17,8 +17,9 @@ import java.io.File
 import java.util.Locale
 import java.util.zip.ZipFile
 import com.karim_eg.apkInstaller.R
+import androidx.core.graphics.createBitmap
+import kotlin.math.abs
 
-/** A file we copied into cache and looked at. [apkEntries] is the list of APKs to install (zip entry names), empty for a plain APK. */
 class Analyzed(
     val details: PackageDetails,
     val file: File,
@@ -27,7 +28,6 @@ class Analyzed(
 )
 
 object PackageAnalyzer {
-
     fun analyze(ctx: Context, uri: Uri): Analyzed? {
         val dir = File(ctx.cacheDir, "incoming").apply { deleteRecursively(); mkdirs() }
         var name = "package"
@@ -123,7 +123,7 @@ object PackageAnalyzer {
     private fun toBitmap(d: Drawable): Bitmap {
         val w = d.intrinsicWidth.coerceIn(1, 256).takeIf { d.intrinsicWidth > 0 } ?: 192
         val h = d.intrinsicHeight.coerceIn(1, 256).takeIf { d.intrinsicHeight > 0 } ?: 192
-        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val b = createBitmap(w, h)
         val c = Canvas(b)
         d.setBounds(0, 0, w, h)
         d.draw(c)
@@ -168,7 +168,7 @@ object SplitPicker {
         if (all.size == 1) return all
         val deviceAbis = Build.SUPPORTED_ABIS.map { it.replace('-', '_') }
         val dpi = ctx.resources.displayMetrics.densityDpi
-        val nearest = densities.entries.minByOrNull { Math.abs(it.value - dpi) }!!.key
+        val nearest = densities.entries.minByOrNull { abs(it.value - dpi) }!!.key
         val langs = LocaleList.getDefault().let { l -> (0 until l.size()).map { l[it].language } }.toMutableSet()
             .apply { add("en"); add(Locale.getDefault().language) }
         val out = mutableListOf<String>()
