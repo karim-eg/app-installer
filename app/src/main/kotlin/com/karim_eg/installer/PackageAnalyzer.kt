@@ -47,13 +47,15 @@ object PackageAnalyzer {
             val set = names.toHashSet()
             val isAab = names.any { it.startsWith("base/manifest/") } || set.contains("BundleConfig.pb")
             if (isAab) {
-                val details = PackageDetails(
-                    fileName = displayName, kind = PackageKind.Aab,
-                    label = displayName.substringBeforeLast('.'),
-                    packageName = "", versionName = "", sizeBytes = file.length(),
-                    splitCount = 0, permissionCount = 0, icon = null, installedVersion = null,
-                )
-                return Analyzed(details, file, PackageKind.Aab, emptyList())
+                val out = File(file.parentFile, "converted.apk")
+                AabConverter(
+                    File(ctx.applicationInfo.nativeLibraryDir, "libaapt2.so"),
+                    Build.SUPPORTED_ABIS.map { it }.toList(),
+                ) { ctx.resources.openRawResource(R.raw.converted_key) }
+                    .convert(file, File(file.parentFile, "work"), out)
+                val d = fromApkFile(ctx, out, displayName, PackageKind.Aab, 1, file.length(), null)
+                    ?: throw AabConverter.Failure("The converted APK could not be read")
+                return Analyzed(d, out, PackageKind.Apk, emptyList())
             }
             if (set.contains("AndroidManifest.xml")) {
                 val d = fromApkFile(ctx, file, displayName, PackageKind.Apk, 1, file.length(), null) ?: return null

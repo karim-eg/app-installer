@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -307,20 +308,18 @@ private fun ReadyCard(d: PackageDetails, canInstall: Boolean, s: Strings, action
             if (d.splitCount > 1) Fact(s.splits, d.splitCount.toString())
             if (d.permissionCount > 0) Fact(s.permissions, d.permissionCount.toString())
         }
+        if (d.kind == PackageKind.Aab) {
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.primary)
+                Column {
+                    Text(s.aabTitle, fontWeight = FontWeight.SemiBold)
+                    Text(s.aabBody, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         Spacer(Modifier.height(16.dp))
         when {
-            d.kind == PackageKind.Aab -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                    Icon(Icons.Default.Warning, null, tint = MaterialTheme.colorScheme.secondary)
-                    Column {
-                        Text(s.aabTitle, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(4.dp))
-                        Text(s.aabBody, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                OutlinedButton(onClick = actions::reset, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text(s.cancel) }
-            }
             !canInstall -> {
                 Text(s.allowTitle, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))

@@ -64,10 +64,13 @@ object AppModel {
     fun open(uri: Uri) {
         _state.update { it.copy(phase = Phase.Analyzing) }
         scope.launch {
-            val a = withContext(Dispatchers.IO) { runCatching { PackageAnalyzer.analyze(app, uri) }.getOrNull() }
+            val r = withContext(Dispatchers.IO) { runCatching { PackageAnalyzer.analyze(app, uri) } }
+            val a = r.getOrNull()
             if (a == null) {
                 current = null
-                _state.update { it.copy(phase = Phase.Failed(null, FailReason.Unsupported, "")) }
+                val ex = r.exceptionOrNull()
+                val reason = if (ex != null) FailReason.Other else FailReason.Unsupported
+                _state.update { it.copy(phase = Phase.Failed(null, reason, ex?.message.orEmpty())) }
             } else {
                 current = a
                 _state.update { it.copy(phase = Phase.Ready(a.details)) }
@@ -83,7 +86,6 @@ object AppModel {
 
     fun install() {
         val a = current ?: return
-        if (a.kind == PackageKind.Aab) return
         if (!app.packageManager.canRequestPackageInstalls()) { refreshPermission(); return }
         _state.update { it.copy(phase = Phase.Installing(a.details, 0f)) }
         scope.launch {

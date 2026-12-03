@@ -65,6 +65,7 @@ android {
     }
 
     packaging {
+        jniLibs.useLegacyPackaging = true
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
 }
@@ -81,6 +82,8 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.play.services.ads)
+    implementation(libs.apksig)
+    testImplementation(libs.test.junit)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.compose.runtime)
