@@ -108,7 +108,7 @@ val EnStrings = Strings(
     about = "About",
     versionLabel = "Version",
     adLabel = "Ad",
-    formats = "APK · XAPK · APKS · APKM",
+    formats = "APK · XAPK · APKS · APKM · AAB",
     unitMb = "MB",
 )
 
@@ -164,6 +164,6 @@ val ArStrings = Strings(
     about = "حول",
     versionLabel = "الإصدار",
     adLabel = "إعلان",
-    formats = "APK · XAPK · APKS · APKM",
+    formats = "APK · XAPK · APKS · APKM · AAB",
     unitMb = "ميجابايت",
 )
