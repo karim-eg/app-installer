@@ -131,6 +131,13 @@ private fun androidx.compose.foundation.layout.RowScope.NavItem(
         icon = { Icon(icon, contentDescription = label) },
         label = { Text(label) },
         alwaysShowLabel = false,
+        colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+            selectedIconColor = MaterialTheme.colorScheme.primary,
+            selectedTextColor = MaterialTheme.colorScheme.primary,
+            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
     )
 }
 

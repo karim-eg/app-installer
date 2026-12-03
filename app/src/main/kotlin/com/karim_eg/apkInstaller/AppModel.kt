@@ -42,7 +42,7 @@ object AppModel {
 
     fun init(application: Application) {
         app = application
-        val theme = ThemeMode.entries.getOrElse(prefs.getInt("theme", 0)) { ThemeMode.System }
+        val theme = ThemeMode.entries.getOrElse(prefs.getInt("theme", ThemeMode.Dark.ordinal)) { ThemeMode.Dark }
         val lang = Lang.entries.getOrElse(prefs.getInt("lang", 0)) { Lang.System }
         _state.value = UiState(
             theme = theme, lang = lang, arabic = isArabic(lang),
