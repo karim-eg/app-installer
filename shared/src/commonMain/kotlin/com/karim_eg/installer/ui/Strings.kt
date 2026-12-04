@@ -58,7 +58,7 @@ class Strings(
 )
 
 val EnStrings = Strings(
-    appName = "App Installer",
+    appName = "Universal Apk Installer",
     tabHome = "Install",
     tabHistory = "History",
     tabSettings = "Settings",
@@ -110,7 +110,7 @@ val EnStrings = Strings(
     adsPrivacy = "Ad privacy settings",
     versionLabel = "Version",
     adLabel = "Ad",
-    formats = "APK · XAPK · APKS · APKM · AAB",
+    formats = "AAB · APK · XAPK · APKS · APKM",
     unitMb = "MB",
 )
 
@@ -167,6 +167,6 @@ val ArStrings = Strings(
     adsPrivacy = "إعدادات خصوصية الإعلانات",
     versionLabel = "الإصدار",
     adLabel = "إعلان",
-    formats = "APK · XAPK · APKS · APKM · AAB",
+    formats = "AAB · APK · XAPK · APKS · APKM",
     unitMb = "ميجابايت",
 )

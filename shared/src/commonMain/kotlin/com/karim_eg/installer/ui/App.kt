@@ -64,6 +64,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
 
 private fun mb(bytes: Long, unit: String): String {
     val tenths = (bytes * 10 / (1024 * 1024)).coerceAtLeast(1)
@@ -87,13 +89,18 @@ fun InstallerApp(
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
         MaterialTheme(colorScheme = if (dark) DarkColors else LightColors) {
             var tab by rememberSaveable { mutableIntStateOf(0) }
+
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     CenterAlignedTopAppBar(
                         title = { Text(s.appName, fontWeight = FontWeight.SemiBold) },
-                        colors = androidx.compose.material3.TopAppBarDefaults.centerAlignedTopAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.background,
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            MaterialTheme.colorScheme.background,
+                            Color.Unspecified,
+                            Color.Unspecified,
+                            Color.Unspecified,
+                            Color.Unspecified
                         ),
                     )
                 },

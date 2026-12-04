@@ -24,6 +24,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         AdConsent.gather(this)
         if (savedInstanceState == null) handle(intent)
+
         setContent {
             val state by AppModel.state.collectAsState()
             val canAds by AdConsent.canRequestAds.collectAsState()
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
             val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                 if (uri != null) AppModel.open(uri)
             }
+
             val actions = object : Actions {
                 override fun pickFile() = picker.launch(arrayOf("*/*"))
                 override fun install() = AppModel.install()
@@ -42,6 +44,7 @@ class MainActivity : ComponentActivity() {
                 override fun setLang(lang: Lang) = AppModel.setLang(lang)
                 override fun showPrivacyOptions() = AdConsent.showPrivacyOptions(this@MainActivity)
             }
+
             val dark = when (state.theme) { ThemeMode.Dark -> true; ThemeMode.Light -> false; else -> isSystemInDarkTheme() }
             InstallerApp(state.copy(privacyOptionsRequired = privacyRequired), actions) { if (canAds) NativeAdSlot(state.arabic, dark) }
         }
