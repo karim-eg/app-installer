@@ -34,6 +34,13 @@ android {
     }
 
     signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
+            storeFile = file(keystorePath)
+            storePassword = System.getenv("STORE_PASSWORD")
+            keyAlias = "upload"
+            keyPassword = System.getenv("KEY_PASSWORD")
+        }
         create("testBuild") {
             storeFile = rootProject.file("ci/installer-test.jks")
             storePassword = "installer"
@@ -43,13 +50,6 @@ android {
     }
 
     buildTypes {
-        debug {
-            applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "[d] App Installer"
-            manifestPlaceholders["admobAppId"] = testAppId
-            buildConfigField("String", "NATIVE_AD_UNIT_ID", "\"$testNativeId\"")
-            signingConfig = signingConfigs.getByName("testBuild")
-        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -57,9 +57,19 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            manifestPlaceholders["appLabel"] = "App Installer"
+            manifestPlaceholders["appLabel"] = "Apk Installer"
             manifestPlaceholders["admobAppId"] = admobAppId
             buildConfigField("String", "NATIVE_AD_UNIT_ID", "\"$admobNativeId\"")
+
+            signingConfig = signingConfigs.getByName("release")
+            ndk.debugSymbolLevel = "FULL"
+        }
+
+        debug {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "[d] Apk Installer"
+            manifestPlaceholders["admobAppId"] = testAppId
+            buildConfigField("String", "NATIVE_AD_UNIT_ID", "\"$testNativeId\"")
             signingConfig = signingConfigs.getByName("testBuild")
         }
     }
