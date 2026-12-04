@@ -115,7 +115,7 @@ fun InstallerApp(
                 Box(Modifier.padding(padding).fillMaxSize()) {
                     when (tab) {
                         0 -> HomeTab(state, actions, s, adSlot)
-                        1 -> HistoryTab(state, actions, s)
+                        1 -> HistoryTab(state, actions, s, adSlot)
                         else -> SettingsTab(state, actions, s)
                     }
                 }
@@ -407,7 +407,7 @@ private fun FailedCard(p: Phase.Failed, s: Strings, actions: Actions) {
 }
 
 @Composable
-private fun HistoryTab(state: UiState, actions: Actions, s: Strings) {
+private fun HistoryTab(state: UiState, actions: Actions, s: Strings, adSlot: @Composable () -> Unit) {
     var ask by remember { mutableStateOf(false) }
     if (state.history.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -460,6 +460,7 @@ private fun HistoryTab(state: UiState, actions: Actions, s: Strings) {
                 }
             }
         }
+        item { adSlot() }
         item {
             TextButton(onClick = { ask = true }, modifier = Modifier.fillMaxWidth()) { Text(s.historyClear) }
         }
