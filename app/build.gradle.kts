@@ -7,7 +7,7 @@ plugins {
 
 val admobAppId = providers.gradleProperty("admobAppId").get()
 val admobNativeId = providers.gradleProperty("admobNativeId").get()
-// Google's public test ids: always used in debug so debug builds never show real ads.
+
 val testAppId = "ca-app-pub-3940256099942544~3347511713"
 val historyNativeId = "ca-app-pub-6910652682395372/2662264189"
 val testNativeId = "ca-app-pub-3940256099942544/2247696110"
@@ -26,6 +26,7 @@ android {
         // Play needs 16 KB aligned native libs on 64-bit ABIs. The bundled aapt2 for x86_64 is only
         // 4 KB aligned and there is no 16 KB build of it, so x86 ABIs are left out. arm64-v8a and
         // armeabi-v7a (aapt2 built 64 KB aligned) are kept; x86 devices run those through translation.
+        //noinspection ChromeOsAbiSupport
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
