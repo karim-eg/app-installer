@@ -121,11 +121,18 @@ class AabConverter(
         val key = ks.getKey(alias, "installer".toCharArray()) as PrivateKey
         val cert = ks.getCertificate(alias) as X509Certificate
         val cfg = ApkSigner.SignerConfig.Builder("converted", key, listOf(cert)).build()
-        ApkSigner.Builder(listOf(cfg))
-            .setInputApk(input).setOutputApk(output)
-            .setV1SigningEnabled(true).setV2SigningEnabled(true).setV3SigningEnabled(true)
-            .setCreatedBy("App Installer")
-            .build().sign()
+        try {
+            ApkSigner.Builder(listOf(cfg))
+                .setInputApk(input).setOutputApk(output)
+                .setV1SigningEnabled(true).setV2SigningEnabled(true).setV3SigningEnabled(true)
+                .setCreatedBy("App Installer")
+                .build().sign()
+        } catch (e: Exception) {
+            // apksig wraps the real error; show the innermost cause so a failure is diagnosable.
+            var root: Throwable = e
+            while (root.cause != null && root.cause !== root) root = root.cause!!
+            throw Failure("signing failed: ${root.javaClass.simpleName}: ${root.message}")
+        }
     }
 
     private class CountingOut(private val o: java.io.OutputStream) : java.io.OutputStream() {

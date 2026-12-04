@@ -8,3 +8,11 @@
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
 -keep class * extends androidx.startup.Initializer { <init>(); }
 -keep class androidx.work.WorkManagerInitializer { *; }
+
+# apksig (signs the APK made from an AAB) encodes PKCS#7/X.509 structures by reading its own classes'
+# annotated fields through reflection. R8 renaming or stripping them makes signing fail in release only
+# ("Failed to sign using signer ...").
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keep class com.android.apksig.** { *; }
+-keep @interface com.android.apksig.internal.asn1.** { *; }
+-dontwarn com.android.apksig.**
