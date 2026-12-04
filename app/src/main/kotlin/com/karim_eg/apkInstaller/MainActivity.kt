@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
             }
 
             val dark = when (state.theme) { ThemeMode.Dark -> true; ThemeMode.Light -> false; else -> isSystemInDarkTheme() }
-            InstallerApp(state.copy(privacyOptionsRequired = privacyRequired), actions) { if (canAds) NativeAdSlot(state.arabic, dark) }
+            InstallerApp(state.copy(privacyOptionsRequired = privacyRequired), actions) { history -> if (canAds) NativeAdSlot(state.arabic, dark, if (history) BuildConfig.HISTORY_NATIVE_AD_UNIT_ID else BuildConfig.NATIVE_AD_UNIT_ID) }
         }
     }
 

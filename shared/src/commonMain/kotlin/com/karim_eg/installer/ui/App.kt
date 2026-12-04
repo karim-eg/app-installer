@@ -77,7 +77,7 @@ private fun mb(bytes: Long, unit: String): String {
 fun InstallerApp(
     state: UiState,
     actions: Actions,
-    adSlot: @Composable () -> Unit,
+    adSlot: @Composable (history: Boolean) -> Unit,
 ) {
     val s = if (state.arabic) ArStrings else EnStrings
     val dark = when (state.theme) {
@@ -114,8 +114,8 @@ fun InstallerApp(
             ) { padding ->
                 Box(Modifier.padding(padding).fillMaxSize()) {
                     when (tab) {
-                        0 -> HomeTab(state, actions, s, adSlot)
-                        1 -> HistoryTab(state, actions, s, adSlot)
+                        0 -> HomeTab(state, actions, s) { adSlot(false) }
+                        1 -> HistoryTab(state, actions, s) { adSlot(true) }
                         else -> SettingsTab(state, actions, s)
                     }
                 }
