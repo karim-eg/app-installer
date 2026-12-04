@@ -33,11 +33,11 @@ import androidx.core.graphics.toColorInt
 
 
 @Composable
-fun NativeAdSlot(arabic: Boolean, dark: Boolean) {
+fun NativeAdSlot(arabic: Boolean, dark: Boolean, unitId: String) {
     val ctx = LocalContext.current
     var ad by remember { mutableStateOf<NativeAd?>(null) }
-    DisposableEffect(Unit) {
-        val loader = AdLoader.Builder(ctx, BuildConfig.NATIVE_AD_UNIT_ID)
+    DisposableEffect(unitId) {
+        val loader = AdLoader.Builder(ctx, unitId)
             .forNativeAd { loaded -> ad?.destroy(); ad = loaded }
             .withAdListener(object : AdListener() {
                 override fun onAdFailedToLoad(e: LoadAdError) { ad = null }

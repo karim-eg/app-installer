@@ -9,6 +9,7 @@ val admobAppId = providers.gradleProperty("admobAppId").get()
 val admobNativeId = providers.gradleProperty("admobNativeId").get()
 // Google's public test ids: always used in debug so debug builds never show real ads.
 val testAppId = "ca-app-pub-3940256099942544~3347511713"
+val historyNativeId = "ca-app-pub-6910652682395372/2662264189"
 val testNativeId = "ca-app-pub-3940256099942544/2247696110"
 
 android {
@@ -60,6 +61,7 @@ android {
             manifestPlaceholders["appLabel"] = "Apk Installer"
             manifestPlaceholders["admobAppId"] = admobAppId
             buildConfigField("String", "NATIVE_AD_UNIT_ID", "\"$admobNativeId\"")
+            buildConfigField("String", "HISTORY_NATIVE_AD_UNIT_ID", "\"$historyNativeId\"")
 
             signingConfig = signingConfigs.getByName("release")
             ndk.debugSymbolLevel = "FULL"
@@ -70,6 +72,7 @@ android {
             manifestPlaceholders["appLabel"] = "[d] Apk Installer"
             manifestPlaceholders["admobAppId"] = testAppId
             buildConfigField("String", "NATIVE_AD_UNIT_ID", "\"$testNativeId\"")
+            buildConfigField("String", "HISTORY_NATIVE_AD_UNIT_ID", "\"$testNativeId\"")
             signingConfig = signingConfigs.getByName("testBuild")
         }
     }
