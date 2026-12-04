@@ -507,6 +507,31 @@ private fun SettingsTab(state: UiState, actions: Actions, s: Strings) {
                 }
             }
         }
+        item { DeveloperCard(s) }
+    }
+}
+
+@Composable
+private fun DeveloperCard(s: Strings) {
+    SettingsSection(s.devTitle) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(
+                Modifier.size(48.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "K",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(s.devName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(s.devRole, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        DeveloperIconLinks(MaterialTheme.colorScheme.primary)
     }
 }
 

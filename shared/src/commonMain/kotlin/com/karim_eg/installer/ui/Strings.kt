@@ -55,6 +55,9 @@ class Strings(
     val adLabel: String,
     val formats: String,
     val unitMb: String,
+    val devTitle: String,
+    val devName: String,
+    val devRole: String,
 )
 
 val EnStrings = Strings(
@@ -112,6 +115,9 @@ val EnStrings = Strings(
     adLabel = "Ad",
     formats = "AAB · APK · XAPK · APKS · APKM",
     unitMb = "MB",
+    devTitle = "About the developer",
+    devName = "Karim Abdallah",
+    devRole = "Android app developer",
 )
 
 val ArStrings = Strings(
@@ -169,4 +175,7 @@ val ArStrings = Strings(
     adLabel = "إعلان",
     formats = "AAB · APK · XAPK · APKS · APKM",
     unitMb = "ميجابايت",
+    devTitle = "عن المطور",
+    devName = "Karim Abdallah",
+    devRole = "مهندس برمجة وتطوير تطبيقات أندرويد",
 )
