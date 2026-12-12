@@ -15,9 +15,6 @@
   </a>
   <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0 and up">
   <img src="https://img.shields.io/badge/Kotlin-Compose_Multiplatform-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin Compose Multiplatform">
-</p>
-<p align="center">
-  <img src="https://img.shields.io/github/repo-size/karim-eg/app-installer">
   <img src="https://kotlin.link/awesome-kotlin.svg">
   <img src="https://app.codacy.com/project/badge/Grade/8a428ccbcbf141349d17751aff8b0ba7">
 </p>
