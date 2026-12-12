@@ -19,7 +19,7 @@
 <p align="center">
   <img src="https://img.shields.io/github/repo-size/karim-eg/app-installer">
   <img src="https://kotlin.link/awesome-kotlin.svg">
-  <img src="https://app.codacy.com/project/badge/Grade/">
+  <img src="https://app.codacy.com/project/badge/Grade/8a428ccbcbf141349d17751aff8b0ba7">
 </p>
 
 Don't forget to <a href="https://github.com/karim-eg/app-installer">Star</a> the project
