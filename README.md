@@ -86,10 +86,6 @@ gradle/  Version catalog and wrapper
 
 Kotlin, Jetpack Compose through Compose Multiplatform, Material 3, Android Gradle Plugin with a version catalog, `apksig` for signing, a bundled static `aapt2`, Google Mobile Ads with the UMP consent SDK.
 
-## Ads
-
-The AdMob app id and native ad unit ids live in `gradle.properties`. They are public identifiers that ship inside every APK, not secrets.
-
 ## Developer
 
 Karim Abdallah, Android developer.
