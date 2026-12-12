@@ -59,32 +59,22 @@ Limits worth knowing:
 ## Install
 
 - **Google Play:** [com.karim_eg.apkInstaller](https://play.google.com/store/apps/details?id=com.karim_eg.apkInstaller)
-- **Test builds:** debug APKs are attached to the [releases](../../releases). They are signed with a test key and use the `.debug` package suffix, so they install next to the Play version.
 
 ## Build
 
-You need JDK 17 and the Android SDK (compileSdk 37).
-
-```bash
-./gradlew :app:assembleDebug
-```
-
-Debug builds are signed with the test key at `ci/installer-test.jks` (alias and password `installer`), get the `.debug` package suffix, and always use Google's test ad ids.
-
-A release build needs your own upload key, which is not in this repository:
+You need JDK 17 and the Android SDK (compileSdk 37). A release build needs your own upload key, which is not in this repository:
 
 ```bash
 KEYSTORE_PATH=/path/to/upload.jks STORE_PASSWORD=... KEY_PASSWORD=... ./gradlew :app:assembleRelease
 ```
 
-The key alias is `upload` (see `app/build.gradle.kts`). Release builds are minified with R8. The manual workflow in `.github/workflows/build.yml` builds a debug APK and attaches it to a pre-release; a release build there would also need the three signing variables above.
+The key alias is `upload` (see `app/build.gradle.kts`). Release builds are minified with R8.
 
 ## Project layout
 
 ```
 app/     Android app: manifest, resources, installer, AAB conversion, ads
 shared/  Compose Multiplatform UI, strings (English and Arabic), theme
-ci/      Test signing key used for debug builds
 gradle/  Version catalog and wrapper
 ```
 
@@ -94,7 +84,7 @@ Kotlin, Jetpack Compose through Compose Multiplatform, Material 3, Android Gradl
 
 ## Ads
 
-The AdMob app id and native ad unit ids live in `gradle.properties`. They are public identifiers that ship inside every APK, not secrets. Release builds use them; debug builds always use Google's test ids.
+The AdMob app id and native ad unit ids live in `gradle.properties`. They are public identifiers that ship inside every APK, not secrets.
 
 ## Developer
 
