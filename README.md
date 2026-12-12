@@ -2,7 +2,7 @@
   <img src="docs/icon.png" width="112" alt="App Installer icon">
 </p>
 
-<h1 align="center">App Installer</h1>
+<h1 align="center">Universal App Installer</h1>
 
 <p align="center">
   Install APK, XAPK, APKS, APKM and AAB files that are already on your phone.<br>
