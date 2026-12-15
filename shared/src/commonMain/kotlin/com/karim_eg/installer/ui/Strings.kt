@@ -8,7 +8,7 @@ class Strings(
     val tabSettings: String,
     val pickTitle: String,
     val pickSub: String,
-    val chooseFile: String,
+    val chooseFiles: String,
     val analyzing: String,
     val install: String,
     val cancel: String,
@@ -75,7 +75,6 @@ class Strings(
     val noticeExportFailed: String,
     val noticeShareFailed: String,
     // Batch install.
-    val batchAdd: String,
     val batchTitle: String,
     val batchSub: String,
     val batchStart: String,
@@ -103,8 +102,12 @@ class Strings(
     val permTitle: String,
     val permDangerous: String,
     val permNone: String,
-    val permShow: String,
-    val permHide: String,
+    // Rows of the signature and permissions card: the row states the result, the button opens it.
+    val show: String,
+    val hide: String,
+    val sigValid: String,
+    val sigMismatchShort: String,
+    val sigErrorShort: String,
 )
 
 val EnStrings = Strings(
@@ -115,7 +118,7 @@ val EnStrings = Strings(
     tabSettings = "Settings",
     pickTitle = "Install an app from a file",
     pickSub = "Pick a file from your phone. We read it first, then you confirm.",
-    chooseFile = "Choose file",
+    chooseFiles = "Choose files",
     analyzing = "Reading the file…",
     install = "Install",
     cancel = "Cancel",
@@ -180,7 +183,6 @@ val EnStrings = Strings(
     noticeExported = "Saved.",
     noticeExportFailed = "The file could not be saved.",
     noticeShareFailed = "The file could not be shared.",
-    batchAdd = "Install several files",
     batchTitle = "Batch install",
     batchSub = "The files install one after another. Each result stays next to its file.",
     batchStart = "Install all",
@@ -207,8 +209,11 @@ val EnStrings = Strings(
     permTitle = "Permissions",
     permDangerous = "Sensitive",
     permNone = "This package asks for no permissions.",
-    permShow = "Show permissions",
-    permHide = "Hide permissions",
+    show = "Show",
+    hide = "Hide",
+    sigValid = "Signature valid",
+    sigMismatchShort = "Signature mismatch",
+    sigErrorShort = "Signature unreadable",
 )
 
 val ArStrings = Strings(
@@ -219,7 +224,7 @@ val ArStrings = Strings(
     tabSettings = "الإعدادات",
     pickTitle = "ثبّت تطبيقًا من ملف",
     pickSub = "اختر ملفًا من هاتفك. نقرأه أولًا ثم تؤكد أنت.",
-    chooseFile = "اختيار ملف",
+    chooseFiles = "اختيار ملفات",
     analyzing = "جارٍ قراءة الملف…",
     install = "تثبيت",
     cancel = "إلغاء",
@@ -284,7 +289,6 @@ val ArStrings = Strings(
     noticeExported = "تم الحفظ.",
     noticeExportFailed = "لم يتم حفظ الملف.",
     noticeShareFailed = "لم تتم مشاركة الملف.",
-    batchAdd = "تثبيت عدة ملفات",
     batchTitle = "تثبيت دفعة",
     batchSub = "تُثبّت الملفات واحدًا بعد الآخر، وتبقى نتيجة كل ملف أمامه.",
     batchStart = "تثبيت الكل",
@@ -311,6 +315,9 @@ val ArStrings = Strings(
     permTitle = "الأذونات",
     permDangerous = "حساسة",
     permNone = "هذه الحزمة لا تطلب أي أذونات.",
-    permShow = "عرض الأذونات",
-    permHide = "إخفاء الأذونات",
+    show = "عرض",
+    hide = "إخفاء",
+    sigValid = "التوقيع صالح",
+    sigMismatchShort = "التوقيع مختلف",
+    sigErrorShort = "التوقيع غير مقروء",
 )

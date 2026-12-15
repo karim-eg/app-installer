@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -232,11 +233,10 @@ private fun PickCard(s: Strings, actions: Actions) {
             Chip(s.formats)
             Spacer(Modifier.height(4.dp))
             Button(
-                onClick = actions::pickFile,
+                onClick = actions::pickFiles,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(18.dp),
-            ) { Text(s.chooseFile, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
-            TextButton(onClick = actions::pickBatch, modifier = Modifier.fillMaxWidth()) { Text(s.batchAdd) }
+            ) { Text(s.chooseFiles, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
@@ -328,8 +328,7 @@ private fun ReadyCard(d: PackageDetails, canInstall: Boolean, s: Strings, action
             if (d.splitCount > 1) Fact(s.splits, d.splitCount.toString())
         }
         VersionNote(d, s)
-        SignatureBlock(d.signatures, s)
-        PermissionsBlock(d, s)
+        SignatureSummaryCard(d, s)
         if (d.kind == PackageKind.Aab) {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
@@ -610,47 +609,123 @@ private fun VersionNote(d: PackageDetails, s: Strings) {
     }
 }
 
+/**
+ * The signature and the permission list in one compact card under the version card. Each row states
+ * the result for this file and its Show button opens the detail inside the card, so neither block
+ * sits expanded on the page.
+ */
 @Composable
-private fun SignatureBlock(sig: Signatures, s: Strings) {
-    if (sig.file.isEmpty() && sig.error.isEmpty()) return
-    Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(s.sigTitle, fontWeight = FontWeight.SemiBold)
-        if (sig.error.isNotEmpty()) {
-            Text(
-                "${s.sigError} ${sig.error}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+private fun SignatureSummaryCard(d: PackageDetails, s: Strings) {
+    val sig = d.signatures
+    val known = sig.error.isNotEmpty() || sig.file.isNotEmpty()
+    var sigOpen by rememberSaveable(d.packageName) { mutableStateOf(false) }
+    var permOpen by rememberSaveable(d.packageName) { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant).padding(vertical = 4.dp),
+    ) {
+        if (known) {
+            val broken = sig.error.isNotEmpty()
+            DetailRow(
+                label = when {
+                    broken -> s.sigErrorShort
+                    sig.mismatch -> s.sigMismatchShort
+                    else -> s.sigValid
+                },
+                warn = broken || sig.mismatch,
+                open = sigOpen,
+                s = s,
+                onToggle = { sigOpen = !sigOpen },
             )
-        } else {
-            Text(s.sigInFile, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            sig.file.forEach { CertificateCard(it, s) }
-            if (sig.installed.isNotEmpty()) {
-                Text(s.sigInstalled, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                sig.installed.forEach { c ->
-                    androidx.compose.material3.Text(
-                        c.sha256,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Text(
-                    if (sig.mismatch) s.sigMismatch else s.sigMatch,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (sig.mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                )
+            if (sigOpen) {
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) { SignatureDetail(sig, s) }
             }
+            androidx.compose.material3.HorizontalDivider(
+                Modifier.padding(horizontal = 16.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+        }
+        DetailRow(
+            label = "${s.permTitle} (${d.permissions.size})",
+            warn = false,
+            open = permOpen,
+            s = s,
+            onToggle = { permOpen = !permOpen },
+        )
+        if (permOpen) {
+            Column(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) { PermissionsDetail(d, s) }
+        }
+    }
+}
+
+/** One row of [SignatureSummaryCard]: what the row is about on the left, Show/Hide on the right. */
+@Composable
+private fun DetailRow(label: String, warn: Boolean, open: Boolean, s: Strings, onToggle: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            color = if (warn) MaterialTheme.colorScheme.error else Color.Unspecified,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(
+            onClick = onToggle,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+        ) {
+            Text(
+                if (open) s.hide else s.show,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }
 
 @Composable
-private fun CertificateCard(c: Certificate, s: Strings) {
+private fun SignatureDetail(sig: Signatures, s: Strings) {
+    if (sig.error.isNotEmpty()) {
+        Text(
+            "${s.sigError} ${sig.error}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+        return
+    }
+    Text(s.sigInFile, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    sig.file.forEach { CertificateLines(it, s) }
+    if (sig.installed.isNotEmpty()) {
+        Text(s.sigInstalled, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        sig.installed.forEach { c ->
+            androidx.compose.material3.Text(
+                c.sha256,
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Text(
+            if (sig.mismatch) s.sigMismatch else s.sigMatch,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (sig.mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+@Composable
+private fun CertificateLines(c: Certificate, s: Strings) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         androidx.compose.material3.Text(
             c.sha256,
@@ -681,44 +756,26 @@ private fun CertificateCard(c: Certificate, s: Strings) {
 }
 
 @Composable
-private fun PermissionsBlock(d: PackageDetails, s: Strings) {
-    var open by rememberSaveable(d.packageName) { mutableStateOf(false) }
-    Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("${s.permTitle} (${d.permissions.size})", fontWeight = FontWeight.SemiBold)
-            TextButton(onClick = { open = !open }) { Text(if (open) s.permHide else s.permShow) }
-        }
-        if (d.permissions.isEmpty()) {
-            Text(s.permNone, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else if (open) {
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                d.permissions.forEach { p ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(
-                            p.label,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 2,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (p.dangerous) {
-                            Text(
-                                s.permDangerous,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(start = 8.dp),
-                            )
-                        }
-                    }
-                }
+private fun PermissionsDetail(d: PackageDetails, s: Strings) {
+    if (d.permissions.isEmpty()) {
+        Text(s.permNone, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    d.permissions.forEach { p ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                p.label,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                modifier = Modifier.weight(1f),
+            )
+            if (p.dangerous) {
+                Text(
+                    s.permDangerous,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
         }
     }

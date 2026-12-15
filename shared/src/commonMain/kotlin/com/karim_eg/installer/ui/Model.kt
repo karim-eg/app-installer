@@ -131,7 +131,7 @@ data class UiState(
 )
 
 interface Actions {
-    fun pickFile()
+    fun pickFiles()
     fun install()
     fun reset()
     fun openApp(packageName: String)
@@ -143,7 +143,6 @@ interface Actions {
     fun loadApps()
     fun saveApp(packageName: String)
     fun shareApp(packageName: String)
-    fun pickBatch()
     fun installBatch()
     fun cancelBatch()
 }
