@@ -5,101 +5,69 @@
 <h1 align="center">Universal App Installer</h1>
 
 <p align="center">
-  Install APK, XAPK, APKS, APKM and AAB files that are already on your phone.<br>
-  No computer, no adb, no Play Store.
+  Android app for inspecting and installing APK, XAPK, APKS, APKM and AAB files.
 </p>
 
 <p align="center">
-  <a href="https://play.google.com/store/apps/details?id=com.karim_eg.apkInstaller">
-    <img src="https://img.shields.io/badge/Google_Play-Download-3DDC84?logo=googleplay&logoColor=white" alt="Get it on Google Play">
-  </a>
-  <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0 and up">
-  <img src="https://img.shields.io/badge/Kotlin-Compose_Multiplatform-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin Compose Multiplatform">
-  <img src="https://kotlin.link/awesome-kotlin.svg">
-  <img src="https://app.codacy.com/project/badge/Grade/8a428ccbcbf141349d17751aff8b0ba7">
+  <a href="https://play.google.com/store/apps/details?id=com.karim_eg.apkInstaller">Get it on Google Play</a>
 </p>
-
-Don't forget to <a href="https://github.com/karim-eg/app-installer">Star</a> the project
 
 ## Screenshots
 
-| Pick a file | AAB converted on the phone | Package details before install | Settings |
+Current screenshots:
+
+| Install | File details | Batch install |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/current-en-install.jpg" width="180" alt="Install screen"> | <img src="docs/screenshots/current-en-file-details.jpg" width="180" alt="File details"> | <img src="docs/screenshots/current-en-batch-install.jpg" width="180" alt="Batch install"> |
+| History | Settings | |
+| <img src="docs/screenshots/current-en-history.jpg" width="180" alt="Install history"> | <img src="docs/screenshots/current-en-settings.jpg" width="180" alt="Settings"> | |
+
+Earlier screenshots:
+
+| Choose a file | AAB converted on the phone | Package details before install | Settings |
 |:--:|:--:|:--:|:--:|
-| <img src="docs/screenshots/01-install.png" width="200" alt="Install tab"> | <img src="docs/screenshots/02-aab-converted.png" width="200" alt="AAB converted to an APK"> | <img src="docs/screenshots/03-apk-details.png" width="200" alt="Package details"> | <img src="docs/screenshots/04-settings.png" width="200" alt="Settings"> |
+| <img src="docs/screenshots/01-install.png" width="180" alt="Choose a package file"> | <img src="docs/screenshots/02-aab-converted.png" width="180" alt="AAB converted to an APK"> | <img src="docs/screenshots/03-apk-details.png" width="180" alt="Package details"> | <img src="docs/screenshots/04-settings.png" width="180" alt="Settings"> |
 
 ## What it does
 
-- **Reads the file first.** Before anything installs you see the app name, package name, version, size and how many permissions it asks for.
-- **Split packages work.** XAPK, APKS and APKM files install as one session, and the app picks the split APKs that match this phone's CPU, screen density and language.
-- **AAB on the phone.** An `.aab` bundle is turned into one signed APK on the device, with no computer involved. See [AAB conversion](#aab-conversion).
-- **Opens from anywhere.** Tap an APK-family file in a file manager or browser download to inspect and install it. From another app's share sheet, choose "Save to files" to copy the package through Android's save picker.
-- **Checked before it runs.** The picked file's signing certificate and SHA-256 are shown next to the named installed app's, with a warning when the two keys differ, and the version is compared so an older file is flagged before you try.
-- **Batch install.** Pick several files, see each one, and they install in order with a result per file.
-- **Permissions in plain words.** The permissions a package asks for are listed, with the sensitive ones marked.
-- **Install history.** Every install is listed with its result, and you can clear the list whenever you want.
-- **English and Arabic**, full RTL, light/dark/system theme, Material 3.
-- **No account.** No login, no cloud, no analytics SDK. The app is free and shows a native ad on the Install and History tabs; ads come from Google AdMob with Google's UMP consent dialog.
+Choose package files from the device, or open a supported file from a file manager, browser or another app. Before installation, the details screen shows the package name, version, size and requested permissions. It compares the file's version with the installed version for the same package and flags an older version. For package files with a signing certificate, the signature row compares the file's certificate with the installed app's certificate for that package; certificate details include SHA-256 fingerprints. Converted AABs use the app's built-in signing key.
+
+The permissions section lists the package's requested permissions and marks Android's dangerous permissions. Multiple selected files can be installed one at a time in the selected order, with a result shown for each file. Completed installation results appear in the History tab.
+
+From another app's share sheet, choose **Save to files** to open Android's file picker and choose where to save the shared package.
 
 ## Supported formats
 
-| Format | What it is | What the app does |
-| --- | --- | --- |
-| `.apk` | Single app package | Installs it directly |
-| `.xapk` | APK plus split APKs, sometimes with OBB data | Installs the base and the splits that fit this phone; OBB data files are not copied |
-| `.apks` | Split set exported by bundletool | Installs the base and the matching splits in one session |
-| `.apkm` | APKMirror bundle | Installs the base and the matching splits in one session |
-| `.aab` | App Bundle built for Play | Converts the base module to one signed APK on the phone |
+| Format | Handling |
+| --- | --- |
+| `.apk` | Inspects and installs a single APK. |
+| `.xapk` | Installs the base APK and device-matching splits. OBB data files are not copied. |
+| `.apks` | Installs the base APK and matching splits in one session. |
+| `.apkm` | Installs the base APK and matching splits in one session. |
+| `.aab` | Converts the base module to one APK on the device, then installs it. |
 
-## AAB conversion
-
-An AAB is built for Play, not for phones, so the app converts it locally:
-
-1. The bundle's protobuf manifest and resources are converted with a bundled static `aapt2` (from [Lzhiyong/android-sdk-tools](https://github.com/Lzhiyong/android-sdk-tools)).
-2. The base module is repacked into a single APK, zipaligned, and signed with the app's built-in key using `apksig`.
-3. The result is installed like any other APK.
-
-Limits worth knowing:
-
-- **Base module only.** Dynamic feature modules and asset packs are not included.
-- **Its own key.** A converted AAB is signed with the App Installer key, so it cannot update an app that came from Play. Uninstall the Play copy first, or the install fails with a signature conflict.
-
-## Package tools
-
-- **Package comparison.** The app checks only the package name read from the selected file, comparing its installed version and signing certificate. It does not enumerate installed apps.
-- **Signatures.** A file's certificate is read with `apksig`; the named installed app's certificate comes from `PackageManager`. Both SHA-256 fingerprints are shown, and a mismatch is called out because Android refuses such an update.
-- **Versions.** The file's `versionCode` is compared with the named installed package, and a downgrade is explained before the install, since Android blocks it until the newer copy is removed.
-- **Batch.** Files are read first, then installed one session after another; each row keeps its own result.
-- **Save from a share sheet.** Share a supported package file to Apk Installer, choose "Save to files," then select its destination in Android's system picker.
-
-## Install
-
-- **Google Play:** [com.karim_eg.apkInstaller](https://play.google.com/store/apps/details?id=com.karim_eg.apkInstaller)
+AAB conversion does not include dynamic feature modules or asset packs. The converted APK is signed with the app's built-in key, so it cannot update a copy signed with a different key, such as the Play-installed app. Uninstall that copy before installing the converted APK.
 
 ## Build
 
-You need JDK 17 and the Android SDK (compileSdk 37). A release build needs your own upload key, which is not in this repository:
+Install JDK 17 and Android SDK platform 37, then build the debug APK with:
 
 ```bash
-KEYSTORE_PATH=/path/to/upload.jks STORE_PASSWORD=... KEY_PASSWORD=... ./gradlew :app:assembleRelease
+./gradlew :app:assembleDebug
 ```
 
-The key alias is `upload` (see `app/build.gradle.kts`). Release builds are minified with R8.
+The APK is written to `app/build/outputs/apk/debug/`. The GitHub Actions workflow runs only when manually started. It builds the debug APK and uploads it as a workflow artifact; it does not publish a release.
 
 ## Project layout
 
+```text
+app/     Android app, package inspection and installation, AAB conversion
+shared/  Compose UI, English and Arabic strings, theme
 ```
-app/     Android app: manifest, resources, installer, AAB conversion, ads
-shared/  Compose Multiplatform UI, strings (English and Arabic), theme
-gradle/  Version catalog and wrapper
-```
-
-## Tech
-
-Kotlin, Jetpack Compose through Compose Multiplatform, Material 3, Android Gradle Plugin with a version catalog, `apksig` for signing, a bundled static `aapt2`, Google Mobile Ads with the UMP consent SDK.
 
 ## Developer
 
-Karim Abdallah, Android developer.
+Karim Abdallah
 
 - GitHub: [@karim-eg](https://github.com/karim-eg)
 - Google Play: [Karim's apps](https://play.google.com/store/apps/dev?id=6033125290854254520)
