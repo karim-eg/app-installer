@@ -233,11 +233,10 @@ private fun PickCard(s: Strings, actions: Actions) {
             Chip(s.formats)
             Spacer(Modifier.height(4.dp))
             Button(
-                onClick = actions::pickFile,
+                onClick = actions::pickFiles,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(18.dp),
-            ) { Text(s.chooseFile, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
-            TextButton(onClick = actions::pickBatch, modifier = Modifier.fillMaxWidth()) { Text(s.batchAdd) }
+            ) { Text(s.chooseFiles, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
         }
     }
 }

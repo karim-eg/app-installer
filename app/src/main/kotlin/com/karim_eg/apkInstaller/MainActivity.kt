@@ -34,11 +34,14 @@ class MainActivity : ComponentActivity() {
             val state by AppModel.state.collectAsState()
             val canAds by AdConsent.canRequestAds.collectAsState()
             val privacyRequired by AdConsent.privacyOptionsRequired.collectAsState()
-            val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                if (uri != null) AppModel.open(uri)
-            }
-            val batchPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-                if (uris.isNotEmpty()) AppModel.openBatch(uris)
+            // One picker for both flows: one file goes through the single-file screen, several go to
+            // the batch screen.
+            val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+                when {
+                    uris.isEmpty() -> Unit
+                    uris.size == 1 -> AppModel.open(uris.first())
+                    else -> AppModel.openBatch(uris)
+                }
             }
             val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
                 if (uri != null) AppModel.writeExport(uri) else AppModel.cancelExport()
@@ -54,7 +57,7 @@ class MainActivity : ComponentActivity() {
             }
 
             val actions = object : Actions {
-                override fun pickFile() = picker.launch(arrayOf("*/*"))
+                override fun pickFiles() = picker.launch(arrayOf("*/*"))
                 override fun install() = AppModel.install()
                 override fun reset() = AppModel.reset()
                 override fun openApp(packageName: String) = AppModel.openApp(packageName)
@@ -66,7 +69,6 @@ class MainActivity : ComponentActivity() {
                 override fun loadApps() = AppModel.loadApps()
                 override fun saveApp(packageName: String) = AppModel.saveApp(packageName)
                 override fun shareApp(packageName: String) = AppModel.shareApp(packageName)
-                override fun pickBatch() = batchPicker.launch(arrayOf("*/*"))
                 override fun installBatch() = AppModel.installBatch()
                 override fun cancelBatch() = AppModel.cancelBatch()
             }
