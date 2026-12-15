@@ -68,7 +68,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.font.FontFamily
 
 private fun mb(bytes: Long, unit: String): String {
@@ -111,17 +110,15 @@ fun InstallerApp(
                 bottomBar = {
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         NavItem(tab == 0, { tab = 0 }, Icons.Default.Home, s.tabHome)
-                        NavItem(tab == 1, { tab = 1 }, remember { appsIcon() }, s.tabApps)
-                        NavItem(tab == 2, { tab = 2 }, Icons.AutoMirrored.Filled.List, s.tabHistory)
-                        NavItem(tab == 3, { tab = 3 }, Icons.Default.Settings, s.tabSettings)
+                        NavItem(tab == 1, { tab = 1 }, Icons.AutoMirrored.Filled.List, s.tabHistory)
+                        NavItem(tab == 2, { tab = 2 }, Icons.Default.Settings, s.tabSettings)
                     }
                 },
             ) { padding ->
                 Box(Modifier.padding(padding).fillMaxSize()) {
                     when (tab) {
                         0 -> HomeTab(state, actions, s) { adSlot(false) }
-                        1 -> AppsTab(state, actions, s)
-                        2 -> HistoryTab(state, actions, s) { adSlot(true) }
+                        1 -> HistoryTab(state, actions, s) { adSlot(true) }
                         else -> SettingsTab(state, actions, s)
                     }
                 }
@@ -868,124 +865,4 @@ private fun batchLabel(state: BatchState, s: Strings): String = when (state) {
     BatchState.Running -> s.batchRunningItem
     BatchState.Installed -> s.batchInstalled
     BatchState.Failed -> s.batchFailed
-}
-
-@Composable
-private fun AppsTab(state: UiState, actions: Actions, s: Strings) {
-    LaunchedEffect(Unit) { actions.loadApps() }
-    var selected by remember { mutableStateOf<InstalledApp?>(null) }
-    if (state.appsLoading && state.apps.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                CircularProgressIndicator()
-                Text(s.appsLoading, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        return
-    }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(s.appsTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(s.appsSub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                state.notice?.let { n ->
-                    Text(
-                        noticeText(n, s),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (n == Notice.Exported) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        }
-        if (state.apps.isEmpty()) {
-            item { Text(s.appsEmpty, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        } else {
-            item {
-                Card(
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                ) {
-                    Column(Modifier.padding(vertical = 4.dp)) {
-                        state.apps.forEachIndexed { i, app ->
-                            if (i > 0) androidx.compose.material3.HorizontalDivider(
-                                Modifier.padding(horizontal = 16.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                            )
-                            AppRow(app, state.exportingPackage == app.packageName, s) { selected = app }
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Text(s.appsLimited, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-    val app = selected
-    if (app != null) {
-        AlertDialog(
-            onDismissRequest = { selected = null },
-            title = { Text(app.label, maxLines = 2) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (app.versionName.isNotEmpty()) {
-                        Text("${s.version}: ${app.versionName}", style = MaterialTheme.typography.bodySmall)
-                    }
-                    if (app.splitCount > 0) {
-                        Text("${s.splits}: ${app.splitCount}", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { actions.saveApp(app.packageName); selected = null }) { Text(s.appSave) }
-            },
-            dismissButton = {
-                TextButton(onClick = { actions.shareApp(app.packageName); selected = null }) { Text(s.appShare) }
-            },
-        )
-    }
-}
-
-@Composable
-private fun AppRow(app: InstalledApp, busy: Boolean, s: Strings, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (app.icon != null) {
-            Image(
-                app.icon, null,
-                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
-                contentScale = ContentScale.Fit,
-            )
-        } else {
-            RoundIcon(Icons.Default.Add, 40)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(app.label, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(
-                listOf(app.versionName, app.packageName).filter { it.isNotEmpty() }.joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-        if (busy) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-        } else {
-            Text(s.appSave, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        }
-    }
-}
-
-private fun noticeText(notice: Notice, s: Strings): String = when (notice) {
-    Notice.Exported -> s.noticeExported
-    Notice.ExportFailed -> s.noticeExportFailed
-    Notice.ShareFailed -> s.noticeShareFailed
 }

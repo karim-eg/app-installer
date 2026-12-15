@@ -7,16 +7,13 @@ import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import com.karim_eg.apkInstaller.BuildConfig
 import com.karim_eg.installer.ui.BatchItem
 import com.karim_eg.installer.ui.BatchState
-import com.karim_eg.installer.ui.ExportRequest
 import com.karim_eg.installer.ui.FailReason
 import com.karim_eg.installer.ui.HistoryItem
 import com.karim_eg.installer.ui.Lang
-import com.karim_eg.installer.ui.Notice
 import com.karim_eg.installer.ui.Phase
 import com.karim_eg.installer.ui.ThemeMode
 import com.karim_eg.installer.ui.UiState
@@ -47,8 +44,6 @@ object AppModel {
     private var batchQueue: List<Pair<String, Analyzed>> = emptyList()
     /** Set while one install of a batch is waiting for its result from [InstallReceiver]. */
     private var pendingResult: CompletableDeferred<Pair<Int, String>>? = null
-    private var pendingExport: AppExtractor.Export? = null
-    private var exportId = 0L
 
     private val prefs get() = app.getSharedPreferences("installer", Context.MODE_PRIVATE)
 
@@ -102,85 +97,6 @@ object AppModel {
         batchQueue = emptyList()
         scope.launch(Dispatchers.IO) { File(app.cacheDir, "incoming").deleteRecursively() }
         _state.update { it.copy(phase = Phase.Idle) }
-    }
-
-    // ---- Installed apps: read, save and share their packages ----
-
-    fun loadApps() {
-        if (_state.value.appsLoading) return
-        _state.update { it.copy(appsLoading = true) }
-        scope.launch {
-            val list = withContext(Dispatchers.IO) {
-                runCatching { AppExtractor.installed(app) }.getOrDefault(emptyList())
-            }
-            _state.update { it.copy(apps = list, appsLoading = false) }
-        }
-    }
-
-    fun saveApp(packageName: String) = export(packageName, share = false)
-
-    fun shareApp(packageName: String) = export(packageName, share = true)
-
-    private fun export(packageName: String, share: Boolean) {
-        if (_state.value.exportingPackage != null) return
-        _state.update { it.copy(exportingPackage = packageName, notice = null) }
-        scope.launch {
-            val result = withContext(Dispatchers.IO) { runCatching { AppExtractor.extract(app, packageName) } }
-            val export = result.getOrNull()
-            if (export == null) {
-                _state.update { it.copy(exportingPackage = null, notice = if (share) Notice.ShareFailed else Notice.ExportFailed) }
-                return@launch
-            }
-            if (share) {
-                val ok = shareFile(export)
-                if (!ok) export.file.delete()
-                _state.update { it.copy(exportingPackage = null, notice = if (ok) null else Notice.ShareFailed) }
-            } else {
-                pendingExport = export
-                _state.update {
-                    it.copy(
-                        exportingPackage = null,
-                        export = ExportRequest(++exportId, export.name, export.mime, export.file.length()),
-                    )
-                }
-            }
-        }
-    }
-
-    private fun shareFile(export: AppExtractor.Export): Boolean = try {
-        val uri = FileProvider.getUriForFile(app, "${app.packageName}.files", export.file)
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = export.mime
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        app.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        true
-    } catch (_: Exception) {
-        false
-    }
-
-    /** Called with the place the user picked in the save dialog. */
-    fun writeExport(uri: Uri) {
-        val export = pendingExport ?: return
-        pendingExport = null
-        scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    app.contentResolver.openOutputStream(uri)?.use { out ->
-                        export.file.inputStream().use { it.copyTo(out) }
-                    } ?: error("no output stream")
-                }.isSuccess
-            }
-            export.file.delete()
-            _state.update { it.copy(export = null, notice = if (ok) Notice.Exported else Notice.ExportFailed) }
-        }
-    }
-
-    fun cancelExport() {
-        pendingExport?.file?.delete()
-        pendingExport = null
-        _state.update { it.copy(export = null) }
     }
 
     // ---- Batch install ----

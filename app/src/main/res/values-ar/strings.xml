@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_to_files">حفظ في الملفات</string>
+    <string name="preparing_shared_file">جارٍ تجهيز الملف…</string>
+    <string name="shared_file_saved">تم حفظ الملف.</string>
+    <string name="shared_file_save_failed">تعذر حفظ الملف.</string>
+</resources>

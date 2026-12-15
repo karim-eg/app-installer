@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_to_files">Save to files</string>
+    <string name="preparing_shared_file">Preparing file…</string>
+    <string name="shared_file_saved">File saved.</string>
+    <string name="shared_file_save_failed">The file could not be saved.</string>
+</resources>
