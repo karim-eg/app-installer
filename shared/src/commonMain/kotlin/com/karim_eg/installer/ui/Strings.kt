@@ -103,8 +103,12 @@ class Strings(
     val permTitle: String,
     val permDangerous: String,
     val permNone: String,
-    val permShow: String,
-    val permHide: String,
+    // Rows of the signature and permissions card: the row states the result, the button opens it.
+    val show: String,
+    val hide: String,
+    val sigValid: String,
+    val sigMismatchShort: String,
+    val sigErrorShort: String,
 )
 
 val EnStrings = Strings(
@@ -207,8 +211,11 @@ val EnStrings = Strings(
     permTitle = "Permissions",
     permDangerous = "Sensitive",
     permNone = "This package asks for no permissions.",
-    permShow = "Show permissions",
-    permHide = "Hide permissions",
+    show = "Show",
+    hide = "Hide",
+    sigValid = "Signature valid",
+    sigMismatchShort = "Signature mismatch",
+    sigErrorShort = "Signature unreadable",
 )
 
 val ArStrings = Strings(
@@ -311,6 +318,9 @@ val ArStrings = Strings(
     permTitle = "الأذونات",
     permDangerous = "حساسة",
     permNone = "هذه الحزمة لا تطلب أي أذونات.",
-    permShow = "عرض الأذونات",
-    permHide = "إخفاء الأذونات",
+    show = "عرض",
+    hide = "إخفاء",
+    sigValid = "التوقيع صالح",
+    sigMismatchShort = "التوقيع مختلف",
+    sigErrorShort = "التوقيع غير مقروء",
 )
