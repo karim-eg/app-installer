@@ -87,5 +87,5 @@ object SignatureReader {
         return digest.joinToString(":") { "%02X".format(it) }
     }
 
-    private fun date(when: Date): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(when)
+    private fun date(moment: Date): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(moment)
 }
