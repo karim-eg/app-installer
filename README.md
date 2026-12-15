@@ -32,9 +32,8 @@ Don't forget to <a href="https://github.com/karim-eg/app-installer">Star</a> the
 - **Reads the file first.** Before anything installs you see the app name, package name, version, size and how many permissions it asks for.
 - **Split packages work.** XAPK, APKS and APKM files install as one session, and the app picks the split APKs that match this phone's CPU, screen density and language.
 - **AAB on the phone.** An `.aab` bundle is turned into one signed APK on the device, with no computer involved. See [AAB conversion](#aab-conversion).
-- **Opens from anywhere.** Tap an APK-family file in a file manager, a browser download or the share sheet, and it opens here.
-- **Pulled out of the phone.** The Apps tab lists what is installed and saves any app's package, split files included, as one `.xapk` you can keep or send.
-- **Checked before it runs.** The picked file's signing certificate and SHA-256 are shown next to the installed app's, with a warning when the two keys differ, and the version is compared so an older file is flagged before you try.
+- **Opens from anywhere.** Tap an APK-family file in a file manager or browser download to inspect and install it. From another app's share sheet, choose "Save to files" to copy the package through Android's save picker.
+- **Checked before it runs.** The picked file's signing certificate and SHA-256 are shown next to the named installed app's, with a warning when the two keys differ, and the version is compared so an older file is flagged before you try.
 - **Batch install.** Pick several files, see each one, and they install in order with a result per file.
 - **Permissions in plain words.** The permissions a package asks for are listed, with the sensitive ones marked.
 - **Install history.** Every install is listed with its result, and you can clear the list whenever you want.
@@ -66,11 +65,11 @@ Limits worth knowing:
 
 ## Package tools
 
-- **Extract.** The APK files of an installed app are readable without root, so the Apps tab copies them out: a single APK as it is, an app with split files as one `.xapk` (base plus splits plus `manifest.json`) that this app reads back.
-- **Visibility limit.** Android 11 and later only show an app the packages it is allowed to query. This app declares the launcher query, so the list holds every app with a launcher icon. System packages without one stay hidden; that is a platform rule, not a missing permission.
-- **Signatures.** A file's certificate is read with `apksig`; the installed app's certificate comes from `PackageManager`. Both SHA-256 fingerprints are shown, and a mismatch is called out because Android refuses such an update.
-- **Versions.** The file's `versionCode` is compared with the installed one, and a downgrade is explained before the install, since Android blocks it until the newer copy is removed.
+- **Package comparison.** The app checks only the package name read from the selected file, comparing its installed version and signing certificate. It does not enumerate installed apps.
+- **Signatures.** A file's certificate is read with `apksig`; the named installed app's certificate comes from `PackageManager`. Both SHA-256 fingerprints are shown, and a mismatch is called out because Android refuses such an update.
+- **Versions.** The file's `versionCode` is compared with the named installed package, and a downgrade is explained before the install, since Android blocks it until the newer copy is removed.
 - **Batch.** Files are read first, then installed one session after another; each row keeps its own result.
+- **Save from a share sheet.** Share a supported package file to Apk Installer, choose "Save to files," then select its destination in Android's system picker.
 
 ## Install
 

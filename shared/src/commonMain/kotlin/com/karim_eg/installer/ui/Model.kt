@@ -76,15 +76,6 @@ data class HistoryItem(
     val ok: Boolean,
 )
 
-/** An app installed on this phone, as the Apps tab lists it. */
-data class InstalledApp(
-    val label: String,
-    val packageName: String,
-    val versionName: String,
-    val splitCount: Int,
-    val icon: ImageBitmap?,
-)
-
 /** Where one file of a batch stands. */
 enum class BatchState { Pending, Running, Installed, Failed }
 
@@ -97,17 +88,6 @@ data class BatchItem(
     val message: String = "",
 )
 
-/** Set when a file is ready and the screen should ask the user where to save it. */
-data class ExportRequest(
-    val id: Long,
-    val suggestedName: String,
-    val mimeType: String,
-    val bytes: Long,
-)
-
-/** The one-line result of saving or sharing a file. The UI turns this into a localized message. */
-enum class Notice { Exported, ExportFailed, ShareFailed }
-
 data class UiState(
     val phase: Phase = Phase.Idle,
     val history: List<HistoryItem> = emptyList(),
@@ -119,12 +99,6 @@ data class UiState(
     val appVersion: String = "",
     /** True when the consent SDK says the user must be able to reopen the ads privacy form. */
     val privacyOptionsRequired: Boolean = false,
-    val apps: List<InstalledApp> = emptyList(),
-    val appsLoading: Boolean = false,
-    /** Package name whose files are being packed right now. */
-    val exportingPackage: String? = null,
-    val export: ExportRequest? = null,
-    val notice: Notice? = null,
     val batch: List<BatchItem> = emptyList(),
     val batchRunning: Boolean = false,
     val batchProgress: Float = 0f,
@@ -140,9 +114,6 @@ interface Actions {
     fun setTheme(mode: ThemeMode)
     fun setLang(lang: Lang)
     fun showPrivacyOptions()
-    fun loadApps()
-    fun saveApp(packageName: String)
-    fun shareApp(packageName: String)
     fun installBatch()
     fun cancelBatch()
 }
