@@ -147,7 +147,8 @@ object PackageAnalyzer {
 
     private fun isDangerous(pm: PackageManager, name: String): Boolean = try {
         val p = pm.getPermissionInfo(name, 0)
-        (p.protectionLevel and PermissionInfo.PROTECTION_MASK) == PermissionInfo.PROTECTION_DANGEROUS
+        // The base protection level is the low nibble; the flags above it are not part of the level.
+        (p.protectionLevel and 0xF) == PermissionInfo.PROTECTION_DANGEROUS
     } catch (_: Exception) { false }
 
     /** android.permission.READ_CONTACTS becomes "Read contacts". */
