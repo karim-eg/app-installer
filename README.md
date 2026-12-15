@@ -33,6 +33,10 @@ Don't forget to <a href="https://github.com/karim-eg/app-installer">Star</a> the
 - **Split packages work.** XAPK, APKS and APKM files install as one session, and the app picks the split APKs that match this phone's CPU, screen density and language.
 - **AAB on the phone.** An `.aab` bundle is turned into one signed APK on the device, with no computer involved. See [AAB conversion](#aab-conversion).
 - **Opens from anywhere.** Tap an APK-family file in a file manager, a browser download or the share sheet, and it opens here.
+- **Pulled out of the phone.** The Apps tab lists what is installed and saves any app's package, split files included, as one `.xapk` you can keep or send.
+- **Checked before it runs.** The picked file's signing certificate and SHA-256 are shown next to the installed app's, with a warning when the two keys differ, and the version is compared so an older file is flagged before you try.
+- **Batch install.** Pick several files, see each one, and they install in order with a result per file.
+- **Permissions in plain words.** The permissions a package asks for are listed, with the sensitive ones marked.
 - **Install history.** Every install is listed with its result, and you can clear the list whenever you want.
 - **English and Arabic**, full RTL, light/dark/system theme, Material 3.
 - **No account.** No login, no cloud, no analytics SDK. The app is free and shows a native ad on the Install and History tabs; ads come from Google AdMob with Google's UMP consent dialog.
@@ -59,6 +63,14 @@ Limits worth knowing:
 
 - **Base module only.** Dynamic feature modules and asset packs are not included.
 - **Its own key.** A converted AAB is signed with the App Installer key, so it cannot update an app that came from Play. Uninstall the Play copy first, or the install fails with a signature conflict.
+
+## Package tools
+
+- **Extract.** The APK files of an installed app are readable without root, so the Apps tab copies them out: a single APK as it is, an app with split files as one `.xapk` (base plus splits plus `manifest.json`) that this app reads back.
+- **Visibility limit.** Android 11 and later only show an app the packages it is allowed to query. This app declares the launcher query, so the list holds every app with a launcher icon. System packages without one stay hidden; that is a platform rule, not a missing permission.
+- **Signatures.** A file's certificate is read with `apksig`; the installed app's certificate comes from `PackageManager`. Both SHA-256 fingerprints are shown, and a mismatch is called out because Android refuses such an update.
+- **Versions.** The file's `versionCode` is compared with the installed one, and a downgrade is explained before the install, since Android blocks it until the newer copy is removed.
+- **Batch.** Files are read first, then installed one session after another; each row keeps its own result.
 
 ## Install
 

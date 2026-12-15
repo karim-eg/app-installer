@@ -32,6 +32,11 @@ private fun brandIcon(name: String, path: String): ImageVector =
         .addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black))
         .build()
 
+// Four squares: the Apps tab.
+private const val APPS_PATH = "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"
+
+fun appsIcon(): ImageVector = brandIcon("apps", APPS_PATH)
+
 /** The two developer links as icon buttons. They open through the system, so no extra permission is needed. */
 @Composable
 fun DeveloperIconLinks(tint: Color) {
