@@ -66,6 +66,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.font.FontFamily
 
 private fun mb(bytes: Long, unit: String): String {
     val tenths = (bytes * 10 / (1024 * 1024)).coerceAtLeast(1)
@@ -107,15 +110,17 @@ fun InstallerApp(
                 bottomBar = {
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         NavItem(tab == 0, { tab = 0 }, Icons.Default.Home, s.tabHome)
-                        NavItem(tab == 1, { tab = 1 }, Icons.AutoMirrored.Filled.List, s.tabHistory)
-                        NavItem(tab == 2, { tab = 2 }, Icons.Default.Settings, s.tabSettings)
+                        NavItem(tab == 1, { tab = 1 }, remember { appsIcon() }, s.tabApps)
+                        NavItem(tab == 2, { tab = 2 }, Icons.AutoMirrored.Filled.List, s.tabHistory)
+                        NavItem(tab == 3, { tab = 3 }, Icons.Default.Settings, s.tabSettings)
                     }
                 },
             ) { padding ->
                 Box(Modifier.padding(padding).fillMaxSize()) {
                     when (tab) {
                         0 -> HomeTab(state, actions, s) { adSlot(false) }
-                        1 -> HistoryTab(state, actions, s) { adSlot(true) }
+                        1 -> AppsTab(state, actions, s)
+                        2 -> HistoryTab(state, actions, s) { adSlot(true) }
                         else -> SettingsTab(state, actions, s)
                     }
                 }
@@ -156,7 +161,7 @@ private fun HomeTab(state: UiState, actions: Actions, s: Strings, adSlot: @Compo
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            when (val p = state.phase) {
+            if (state.batch.isNotEmpty()) BatchCard(state, s, actions) else when (val p = state.phase) {
                 Phase.Idle -> PickCard(s, actions)
                 Phase.Analyzing -> BigCard {
                     Column(
@@ -231,6 +236,7 @@ private fun PickCard(s: Strings, actions: Actions) {
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(18.dp),
             ) { Text(s.chooseFile, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+            TextButton(onClick = actions::pickBatch, modifier = Modifier.fillMaxWidth()) { Text(s.batchAdd) }
         }
     }
 }
@@ -320,8 +326,10 @@ private fun ReadyCard(d: PackageDetails, canInstall: Boolean, s: Strings, action
             if (d.versionName.isNotEmpty()) Fact(s.version, d.versionName)
             if (d.installedVersion != null) Fact(s.installedNow, d.installedVersion)
             if (d.splitCount > 1) Fact(s.splits, d.splitCount.toString())
-            if (d.permissionCount > 0) Fact(s.permissions, d.permissionCount.toString())
         }
+        VersionNote(d, s)
+        SignatureBlock(d.signatures, s)
+        PermissionsBlock(d, s)
         if (d.kind == PackageKind.Aab) {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
@@ -389,6 +397,8 @@ private fun FailedCard(p: Phase.Failed, s: Strings, actions: Actions) {
         FailReason.Invalid -> s.failInvalid
         FailReason.Storage -> s.failStorage
         FailReason.Aborted -> s.failAborted
+        FailReason.Downgrade -> s.failDowngrade
+        FailReason.Signature -> s.failSignature
         FailReason.Unsupported -> s.invalidFile
         FailReason.Other -> s.failOther
     }
@@ -571,4 +581,354 @@ private fun ChoiceChip(selected: Boolean, label: String, onClick: () -> Unit) {
             selectedBorderColor = c.primary,
         ),
     )
+}
+
+@Composable
+private fun VersionNote(d: PackageDetails, s: Strings) {
+    val text = when (d.versionRelation) {
+        VersionRelation.Older -> s.warnDowngrade
+        VersionRelation.Same -> s.verSame
+        VersionRelation.Newer -> s.verNewer
+        else -> return
+    }
+    val warn = d.versionRelation == VersionRelation.Older
+    Row(
+        Modifier.padding(top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            if (warn) Icons.Default.Warning else Icons.Default.Check, null,
+            tint = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SignatureBlock(sig: Signatures, s: Strings) {
+    if (sig.file.isEmpty() && sig.error.isEmpty()) return
+    Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(s.sigTitle, fontWeight = FontWeight.SemiBold)
+        if (sig.error.isNotEmpty()) {
+            Text(
+                "${s.sigError} ${sig.error}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        } else {
+            Text(s.sigInFile, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            sig.file.forEach { CertificateCard(it, s) }
+            if (sig.installed.isNotEmpty()) {
+                Text(s.sigInstalled, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                sig.installed.forEach { c ->
+                    androidx.compose.material3.Text(
+                        c.sha256,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    if (sig.mismatch) s.sigMismatch else s.sigMatch,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (sig.mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CertificateCard(c: Certificate, s: Strings) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        androidx.compose.material3.Text(
+            c.sha256,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "${s.sigSubject}: ${c.subject}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+        )
+        if (c.issuer.isNotEmpty() && c.issuer != c.subject) {
+            Text(
+                "${s.sigIssuer}: ${c.issuer}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+            )
+        }
+        Text(
+            "${s.sigValidUntil}: ${c.validUntil}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun PermissionsBlock(d: PackageDetails, s: Strings) {
+    var open by rememberSaveable(d.packageName) { mutableStateOf(false) }
+    Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("${s.permTitle} (${d.permissions.size})", fontWeight = FontWeight.SemiBold)
+            TextButton(onClick = { open = !open }) { Text(if (open) s.permHide else s.permShow) }
+        }
+        if (d.permissions.isEmpty()) {
+            Text(s.permNone, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else if (open) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                d.permissions.forEach { p ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(
+                            p.label,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 2,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (p.dangerous) {
+                            Text(
+                                s.permDangerous,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BatchCard(state: UiState, s: Strings, actions: Actions) {
+    val done = state.batch.count { it.state == BatchState.Installed }
+    BigCard {
+        Text(s.batchTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(6.dp))
+        Text(s.batchSub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(12.dp))
+        if (state.batchRunning) {
+            LinearProgressIndicator(
+                progress = { state.batchProgress.coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
+            )
+            Spacer(Modifier.height(10.dp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            state.batch.forEachIndexed { i, item ->
+                if (i > 0) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    val icon = when (item.state) {
+                        BatchState.Installed -> Icons.Default.Check
+                        BatchState.Failed -> Icons.Default.Close
+                        else -> Icons.Default.Info
+                    }
+                    RoundIcon(icon, 36)
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            item.label.ifEmpty { item.packageName.ifEmpty { s.invalidFile } },
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                        Text(
+                            listOf(item.versionName, item.message).filter { it.isNotEmpty() }.joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                    Text(
+                        batchLabel(item.state, s),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (item.state == BatchState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        when {
+            !state.canInstall -> {
+                Text(s.allowTitle, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Text(s.allowBody, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = actions::allowInstalls, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) {
+                    Text(s.allowButton, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            state.batchRunning -> {
+                Text(
+                    "$done / ${state.batch.size} ${s.batchInstalled}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = actions::cancelBatch, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(18.dp)) {
+                    Text(s.batchCancel)
+                }
+            }
+            else -> {
+                Button(onClick = actions::installBatch, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) {
+                    Text(s.batchStart, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                }
+                TextButton(onClick = actions::cancelBatch, modifier = Modifier.fillMaxWidth()) { Text(s.cancel) }
+            }
+        }
+    }
+}
+
+private fun batchLabel(state: BatchState, s: Strings): String = when (state) {
+    BatchState.Pending -> s.batchWaiting
+    BatchState.Running -> s.batchRunningItem
+    BatchState.Installed -> s.batchInstalled
+    BatchState.Failed -> s.batchFailed
+}
+
+@Composable
+private fun AppsTab(state: UiState, actions: Actions, s: Strings) {
+    LaunchedEffect(Unit) { actions.loadApps() }
+    var selected by remember { mutableStateOf<InstalledApp?>(null) }
+    if (state.appsLoading && state.apps.isEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator()
+                Text(s.appsLoading, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        return
+    }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(s.appsTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(s.appsSub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                state.notice?.let { n ->
+                    Text(
+                        noticeText(n, s),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (n == Notice.Exported) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        }
+        if (state.apps.isEmpty()) {
+            item { Text(s.appsEmpty, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        } else {
+            item {
+                Card(
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                ) {
+                    Column(Modifier.padding(vertical = 4.dp)) {
+                        state.apps.forEachIndexed { i, app ->
+                            if (i > 0) androidx.compose.material3.HorizontalDivider(
+                                Modifier.padding(horizontal = 16.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                            AppRow(app, state.exportingPackage == app.packageName, s) { selected = app }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Text(s.appsLimited, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    val app = selected
+    if (app != null) {
+        AlertDialog(
+            onDismissRequest = { selected = null },
+            title = { Text(app.label, maxLines = 2) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (app.versionName.isNotEmpty()) {
+                        Text("${s.version}: ${app.versionName}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (app.splitCount > 0) {
+                        Text("${s.splits}: ${app.splitCount}", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { actions.saveApp(app.packageName); selected = null }) { Text(s.appSave) }
+            },
+            dismissButton = {
+                TextButton(onClick = { actions.shareApp(app.packageName); selected = null }) { Text(s.appShare) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun AppRow(app: InstalledApp, busy: Boolean, s: Strings, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (app.icon != null) {
+            Image(
+                app.icon, null,
+                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
+                contentScale = ContentScale.Fit,
+            )
+        } else {
+            RoundIcon(Icons.Default.Add, 40)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(app.label, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(
+                listOf(app.versionName, app.packageName).filter { it.isNotEmpty() }.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+        if (busy) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+        } else {
+            Text(s.appSave, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+private fun noticeText(notice: Notice, s: Strings): String = when (notice) {
+    Notice.Exported -> s.noticeExported
+    Notice.ExportFailed -> s.noticeExportFailed
+    Notice.ShareFailed -> s.noticeShareFailed
 }

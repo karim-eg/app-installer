@@ -2,22 +2,21 @@ package com.karim_eg.apkInstaller
 
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.Drawable
+import android.content.pm.PermissionInfo
 import android.net.Uri
 import android.os.Build
 import android.os.LocaleList
 import android.provider.OpenableColumns
-import androidx.compose.ui.graphics.asImageBitmap
+import com.karim_eg.apkInstaller.R
 import com.karim_eg.installer.ui.PackageDetails
 import com.karim_eg.installer.ui.PackageKind
+import com.karim_eg.installer.ui.PermissionItem
+import com.karim_eg.installer.ui.Signatures
+import com.karim_eg.installer.ui.VersionRelation
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
 import java.util.zip.ZipFile
-import com.karim_eg.apkInstaller.R
-import androidx.core.graphics.createBitmap
 import kotlin.math.abs
 
 class Analyzed(
@@ -95,39 +94,67 @@ object PackageAnalyzer {
         val info = pm.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_PERMISSIONS)
         if (info == null && json == null) return null
         var label = displayName.substringBeforeLast('.')
-        var icon: android.graphics.Bitmap? = null
         val pkg = info?.packageName ?: json?.optString("package_name").orEmpty()
-        if (info != null) {
-            val ai = info.applicationInfo
-            if (ai != null) {
-                ai.sourceDir = apk.absolutePath
-                ai.publicSourceDir = apk.absolutePath
-                try { ai.loadLabel(pm).toString().takeIf { it.isNotBlank() }?.let { label = it } } catch (_: Exception) {}
-                try { icon = toBitmap(ai.loadIcon(pm)) } catch (_: Exception) {}
-            }
+        val ai = info?.applicationInfo
+        if (ai != null) {
+            ai.sourceDir = apk.absolutePath
+            ai.publicSourceDir = apk.absolutePath
+            try { ai.loadLabel(pm).toString().takeIf { it.isNotBlank() }?.let { label = it } } catch (_: Exception) {}
         } else {
             json?.optString("name")?.takeIf { it.isNotBlank() }?.let { label = it }
         }
+        val bitmap = if (ai != null) {
+            runCatching { ai.loadIcon(pm).toImageBitmapOrNull() }.getOrNull()
+        } else null
         val version = info?.versionName ?: json?.optString("version_name").orEmpty()
-        val installed = try {
-            if (pkg.isNotEmpty()) pm.getPackageInfo(pkg, 0).versionName ?: "?" else null
-        } catch (_: Exception) { null }
+        val code = if (info != null) versionCodeOf(info) else json?.optLong("version_code") ?: 0L
+        var installedVersion: String? = null
+        var installedCode = 0L
+        if (pkg.isNotEmpty()) {
+            runCatching { pm.getPackageInfo(pkg, 0) }.getOrNull()?.let {
+                installedVersion = it.versionName ?: "?"
+                installedCode = versionCodeOf(it)
+            }
+        }
+        val relation = when {
+            installedVersion == null -> VersionRelation.NotInstalled
+            code <= 0L || installedCode <= 0L -> VersionRelation.Unknown
+            code > installedCode -> VersionRelation.Newer
+            code < installedCode -> VersionRelation.Older
+            else -> VersionRelation.Same
+        }
+        val permissions = info?.requestedPermissions.orEmpty().map {
+            PermissionItem(it, permissionLabel(it), isDangerous(pm, it))
+        }
+        // A converted AAB is signed with this app's own key, so comparing it with the installed copy
+        // would only repeat what the AAB notice already says.
+        val signatures = if (kind == PackageKind.Aab) Signatures() else SignatureReader.report(ctx, apk, pkg)
         return PackageDetails(
             fileName = displayName, kind = kind, label = label, packageName = pkg,
             versionName = version, sizeBytes = size, splitCount = splitCount,
             permissionCount = info?.requestedPermissions?.size ?: 0,
-            icon = icon?.asImageBitmap(), installedVersion = installed,
+            icon = bitmap, installedVersion = installedVersion,
+            versionCode = code, installedCode = installedCode, versionRelation = relation,
+            signatures = signatures, permissions = permissions,
         )
     }
 
-    private fun toBitmap(d: Drawable): Bitmap {
-        val w = d.intrinsicWidth.coerceIn(1, 256).takeIf { d.intrinsicWidth > 0 } ?: 192
-        val h = d.intrinsicHeight.coerceIn(1, 256).takeIf { d.intrinsicHeight > 0 } ?: 192
-        val b = createBitmap(w, h)
-        val c = Canvas(b)
-        d.setBounds(0, 0, w, h)
-        d.draw(c)
-        return b
+    private fun versionCodeOf(info: android.content.pm.PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else {
+            @Suppress("DEPRECATION")
+            info.versionCode.toLong()
+        }
+
+    private fun isDangerous(pm: PackageManager, name: String): Boolean = try {
+        val p = pm.getPermissionInfo(name, 0)
+        (p.protectionLevel and PermissionInfo.PROTECTION_MASK) == PermissionInfo.PROTECTION_DANGEROUS
+    } catch (_: Exception) { false }
+
+    /** android.permission.READ_CONTACTS becomes "Read contacts". */
+    private fun permissionLabel(name: String): String {
+        val words = name.substringAfterLast('.').split('_').filter { it.isNotEmpty() }
+            .joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercase() } }
+        return words.ifEmpty { name }
     }
 }
 
