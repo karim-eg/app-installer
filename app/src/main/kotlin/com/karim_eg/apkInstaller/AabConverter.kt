@@ -1,7 +1,6 @@
 package com.karim_eg.apkInstaller
 
 import com.android.apksig.ApkSigner
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.security.KeyStore
@@ -43,7 +42,8 @@ class AabConverter(
             val names = z.entries().asSequence().filter { !it.isDirectory }.map { it.name }.toList()
             if (names.none { it == "base/manifest/AndroidManifest.xml" }) throw Failure("No base module in this AAB")
             // Keep only the best-matching CPU folder, like bundletool does for a single device.
-            val libAbis = names.filter { it.startsWith("base/lib/") }.map { it.split('/')[2] }.toSet()
+            val libAbis =
+                names.filter { it.startsWith("base/lib/") }.map { it.split('/')[2] }.toSet()
             val bestAbi = deviceAbis.firstOrNull { it in libAbis }
             ZipOutputStream(dest.outputStream().buffered()).use { zo ->
                 val seen = HashSet<String>()
@@ -56,7 +56,10 @@ class AabConverter(
                         rel.startsWith("dex/") -> rel.removePrefix("dex/")
                         rel.startsWith("root/") -> rel.removePrefix("root/")
                         rel.startsWith("res/") || rel.startsWith("assets/") -> rel
-                        rel.startsWith("lib/") -> if (rel.split('/').getOrNull(1) == bestAbi) rel else null
+                        rel.startsWith("lib/") -> if (rel.split('/')
+                                .getOrNull(1) == bestAbi
+                        ) rel else null
+
                         else -> null
                     } ?: continue
                     if (target.startsWith("META-INF/")) continue
@@ -71,7 +74,13 @@ class AabConverter(
 
     private fun runAapt2(input: File, output: File) {
         val p = ProcessBuilder(
-            aapt2.absolutePath, "convert", "--output-format", "binary", "-o", output.absolutePath, input.absolutePath,
+            aapt2.absolutePath,
+            "convert",
+            "--output-format",
+            "binary",
+            "-o",
+            output.absolutePath,
+            input.absolutePath,
         ).redirectErrorStream(true).start()
         val log = p.inputStream.readBytes().toString(Charsets.UTF_8)
         val code = p.waitFor()
@@ -91,7 +100,8 @@ class AabConverter(
                         val data = z.getInputStream(e).use { it.readBytes() }
                         val crc = CRC32().apply { update(data) }
                         ne.method = ZipEntry.STORED
-                        ne.size = data.size.toLong(); ne.compressedSize = data.size.toLong(); ne.crc = crc.value
+                        ne.size = data.size.toLong(); ne.compressedSize =
+                            data.size.toLong(); ne.crc = crc.value
                         val align = if (e.name.endsWith(".so")) 16384 else 4
                         val dataStart = counter.count + 30 + e.name.toByteArray().size
                         var pad = ((align - dataStart % align) % align).toInt()
@@ -99,7 +109,8 @@ class AabConverter(
                         if (pad > 0) {
                             val extra = ByteArray(pad)
                             extra[0] = 0x35; extra[1] = 0xD9.toByte()
-                            extra[2] = ((pad - 4) and 0xFF).toByte(); extra[3] = (((pad - 4) shr 8) and 0xFF).toByte()
+                            extra[2] = ((pad - 4) and 0xFF).toByte(); extra[3] =
+                                (((pad - 4) shr 8) and 0xFF).toByte()
                             ne.extra = extra
                         }
                         zo.putNextEntry(ne); zo.write(data)
@@ -137,8 +148,14 @@ class AabConverter(
 
     private class CountingOut(private val o: java.io.OutputStream) : java.io.OutputStream() {
         var count = 0L
-        override fun write(b: Int) { o.write(b); count++ }
-        override fun write(b: ByteArray, off: Int, len: Int) { o.write(b, off, len); count += len }
+        override fun write(b: Int) {
+            o.write(b); count++
+        }
+
+        override fun write(b: ByteArray, off: Int, len: Int) {
+            o.write(b, off, len); count += len
+        }
+
         override fun flush() = o.flush()
         override fun close() = o.close()
     }

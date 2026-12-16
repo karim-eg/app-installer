@@ -7,10 +7,10 @@ import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.content.edit
 import com.karim_eg.installer.ui.FailReason
 import com.karim_eg.installer.ui.HistoryItem
 import com.karim_eg.installer.ui.Lang
-import com.karim_eg.installer.ui.PackageKind
 import com.karim_eg.installer.ui.Phase
 import com.karim_eg.installer.ui.ThemeMode
 import com.karim_eg.installer.ui.UiState
@@ -28,8 +28,6 @@ import org.json.JSONObject
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
-import androidx.core.content.edit
-import com.karim_eg.apkInstaller.BuildConfig
 
 object AppModel {
     private lateinit var app: Application
@@ -42,7 +40,12 @@ object AppModel {
 
     fun init(application: Application) {
         app = application
-        val theme = ThemeMode.entries.getOrElse(prefs.getInt("theme", ThemeMode.Dark.ordinal)) { ThemeMode.Dark }
+        val theme = ThemeMode.entries.getOrElse(
+            prefs.getInt(
+                "theme",
+                ThemeMode.Dark.ordinal
+            )
+        ) { ThemeMode.Dark }
         val lang = Lang.entries.getOrElse(prefs.getInt("lang", 0)) { Lang.System }
         _state.value = UiState(
             theme = theme, lang = lang, arabic = isArabic(lang),
@@ -64,13 +67,24 @@ object AppModel {
         _state.update { it.copy(canInstall = canInstall(), arabic = isArabic(it.lang)) }
     }
 
-    fun setTheme(m: ThemeMode) { prefs.edit { putInt("theme", m.ordinal) }; _state.update { it.copy(theme = m) } }
-    fun setLang(l: Lang) { prefs.edit { putInt("lang", l.ordinal) }; _state.update { it.copy(lang = l, arabic = isArabic(l)) } }
+    fun setTheme(m: ThemeMode) {
+        prefs.edit { putInt("theme", m.ordinal) }; _state.update { it.copy(theme = m) }
+    }
+
+    fun setLang(l: Lang) {
+        prefs.edit { putInt("lang", l.ordinal) }; _state.update {
+            it.copy(
+                lang = l,
+                arabic = isArabic(l)
+            )
+        }
+    }
 
     fun open(uri: Uri) {
         _state.update { it.copy(phase = Phase.Analyzing) }
         scope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { PackageAnalyzer.analyze(app, uri) } }
+            val r =
+                withContext(Dispatchers.IO) { runCatching { PackageAnalyzer.analyze(app, uri) } }
             val a = r.getOrNull()
             if (a == null) {
                 current = null
@@ -92,12 +106,17 @@ object AppModel {
 
     fun install() {
         val a = current ?: return
-        if (!canInstall()) { refreshPermission(); return }
+        if (!canInstall()) {
+            refreshPermission(); return
+        }
         _state.update { it.copy(phase = Phase.Installing(a.details, 0f)) }
         scope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    Installer.commit(app, a) { p -> _state.update { s -> s.copy(phase = Phase.Installing(a.details, p)) } }
+                    Installer.commit(
+                        app,
+                        a
+                    ) { p -> _state.update { s -> s.copy(phase = Phase.Installing(a.details, p)) } }
                 }
             } catch (e: Exception) {
                 finish(false, FailReason.Other, e.message.orEmpty())
@@ -106,7 +125,9 @@ object AppModel {
     }
 
     fun onInstallResult(status: Int, message: String) {
-        if (status == PackageInstaller.STATUS_SUCCESS) { finish(true, FailReason.Other, ""); return }
+        if (status == PackageInstaller.STATUS_SUCCESS) {
+            finish(true, FailReason.Other, ""); return
+        }
         val reason = when (status) {
             PackageInstaller.STATUS_FAILURE_BLOCKED -> FailReason.Blocked
             PackageInstaller.STATUS_FAILURE_CONFLICT -> FailReason.Conflict
@@ -121,9 +142,23 @@ object AppModel {
 
     private fun finish(ok: Boolean, reason: FailReason, detail: String) {
         val d = current?.details
-        if (d != null) addHistory(HistoryItem(d.label, d.packageName, d.versionName, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date()), ok))
+        if (d != null) addHistory(
+            HistoryItem(
+                d.label,
+                d.packageName,
+                d.versionName,
+                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date()),
+                ok
+            )
+        )
         _state.update {
-            it.copy(phase = if (ok && d != null) Phase.Success(d) else Phase.Failed(d, reason, detail))
+            it.copy(
+                phase = if (ok && d != null) Phase.Success(d) else Phase.Failed(
+                    d,
+                    reason,
+                    detail
+                )
+            )
         }
         scope.launch(Dispatchers.IO) { File(app.cacheDir, "incoming").deleteRecursively() }
     }
@@ -136,19 +171,27 @@ object AppModel {
 
     fun allowInstalls() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val i = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}"))
+            val i = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${app.packageName}")
+            )
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             app.startActivity(i)
         }
     }
 
-    fun clearHistory() { prefs.edit().remove("history").apply(); _state.update { it.copy(history = emptyList()) } }
+    fun clearHistory() {
+        prefs.edit().remove("history").apply(); _state.update { it.copy(history = emptyList()) }
+    }
 
     private fun addHistory(h: HistoryItem) {
         val list = (listOf(h) + _state.value.history).take(50)
         val arr = JSONArray()
         list.forEach {
-            arr.put(JSONObject().put("l", it.label).put("p", it.packageName).put("v", it.versionName).put("t", it.timeText).put("ok", it.ok))
+            arr.put(
+                JSONObject().put("l", it.label).put("p", it.packageName).put("v", it.versionName)
+                    .put("t", it.timeText).put("ok", it.ok)
+            )
         }
         prefs.edit().putString("history", arr.toString()).apply()
         _state.update { it.copy(history = list) }
@@ -158,7 +201,15 @@ object AppModel {
         val arr = JSONArray(prefs.getString("history", "[]"))
         (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
-            HistoryItem(o.getString("l"), o.getString("p"), o.getString("v"), o.getString("t"), o.getBoolean("ok"))
+            HistoryItem(
+                o.getString("l"),
+                o.getString("p"),
+                o.getString("v"),
+                o.getString("t"),
+                o.getBoolean("ok")
+            )
         }
-    } catch (_: Exception) { emptyList() }
+    } catch (_: Exception) {
+        emptyList()
+    }
 }

@@ -10,14 +10,13 @@ import android.os.Build
 import android.os.LocaleList
 import android.provider.OpenableColumns
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.createBitmap
 import com.karim_eg.installer.ui.PackageDetails
 import com.karim_eg.installer.ui.PackageKind
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
 import java.util.zip.ZipFile
-import com.karim_eg.apkInstaller.R
-import androidx.core.graphics.createBitmap
 import kotlin.math.abs
 
 class Analyzed(
@@ -31,22 +30,29 @@ object PackageAnalyzer {
     fun analyze(ctx: Context, uri: Uri): Analyzed? {
         val dir = File(ctx.cacheDir, "incoming").apply { deleteRecursively(); mkdirs() }
         var name = "package"
-        ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst() && !it.isNull(0)) name = it.getString(0)
-        }
+        ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use {
+                if (it.moveToFirst() && !it.isNull(0)) name = it.getString(0)
+            }
         if (name == "package") uri.lastPathSegment?.let { name = it.substringAfterLast('/') }
         val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
         val file = File(dir, safe)
-        ctx.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } } ?: return null
+        ctx.contentResolver.openInputStream(uri)
+            ?.use { input -> file.outputStream().use { input.copyTo(it) } } ?: return null
         return analyzeFile(ctx, file, name)
     }
 
     private fun analyzeFile(ctx: Context, file: File, displayName: String): Analyzed? {
-        val zip = try { ZipFile(file) } catch (_: Exception) { return null }
+        val zip = try {
+            ZipFile(file)
+        } catch (_: Exception) {
+            return null
+        }
         zip.use { z ->
             val names = z.entries().asSequence().map { it.name }.toList()
             val set = names.toHashSet()
-            val isAab = names.any { it.startsWith("base/manifest/") } || set.contains("BundleConfig.pb")
+            val isAab =
+                names.any { it.startsWith("base/manifest/") } || set.contains("BundleConfig.pb")
             if (isAab) {
                 val out = File(file.parentFile, "converted.apk")
                 AabConverter(
@@ -59,7 +65,8 @@ object PackageAnalyzer {
                 return Analyzed(d, out, PackageKind.Apk, emptyList())
             }
             if (set.contains("AndroidManifest.xml")) {
-                val d = fromApkFile(ctx, file, displayName, PackageKind.Apk, 1, file.length(), null) ?: return null
+                val d = fromApkFile(ctx, file, displayName, PackageKind.Apk, 1, file.length(), null)
+                    ?: return null
                 return Analyzed(d, file, PackageKind.Apk, emptyList())
             }
             val hasToc = set.contains("toc.pb")
@@ -74,10 +81,12 @@ object PackageAnalyzer {
             val chosen = SplitPicker.pick(ctx, apks)
             val base = SplitPicker.baseOf(chosen)
             val baseFile = File(file.parentFile, "base-extracted.apk")
-            z.getInputStream(z.getEntry(base)).use { i -> baseFile.outputStream().use { i.copyTo(it) } }
+            z.getInputStream(z.getEntry(base))
+                .use { i -> baseFile.outputStream().use { i.copyTo(it) } }
             val fallback = readJson(z, "manifest.json") ?: readJson(z, "info.json")
-            val d = fromApkFile(ctx, baseFile, displayName, kind, chosen.size, file.length(), fallback)
-                ?: return null
+            val d =
+                fromApkFile(ctx, baseFile, displayName, kind, chosen.size, file.length(), fallback)
+                    ?: return null
             baseFile.delete()
             return Analyzed(d, file, kind, chosen)
         }
@@ -85,7 +94,9 @@ object PackageAnalyzer {
 
     private fun readJson(z: ZipFile, name: String): JSONObject? = try {
         z.getEntry(name)?.let { JSONObject(z.getInputStream(it).bufferedReader().readText()) }
-    } catch (_: Exception) { null }
+    } catch (_: Exception) {
+        null
+    }
 
     private fun fromApkFile(
         ctx: Context, apk: File, displayName: String, kind: PackageKind,
@@ -102,8 +113,14 @@ object PackageAnalyzer {
             if (ai != null) {
                 ai.sourceDir = apk.absolutePath
                 ai.publicSourceDir = apk.absolutePath
-                try { ai.loadLabel(pm).toString().takeIf { it.isNotBlank() }?.let { label = it } } catch (_: Exception) {}
-                try { icon = toBitmap(ai.loadIcon(pm)) } catch (_: Exception) {}
+                try {
+                    ai.loadLabel(pm).toString().takeIf { it.isNotBlank() }?.let { label = it }
+                } catch (_: Exception) {
+                }
+                try {
+                    icon = toBitmap(ai.loadIcon(pm))
+                } catch (_: Exception) {
+                }
             }
         } else {
             json?.optString("name")?.takeIf { it.isNotBlank() }?.let { label = it }
@@ -111,7 +128,9 @@ object PackageAnalyzer {
         val version = info?.versionName ?: json?.optString("version_name").orEmpty()
         val installed = try {
             if (pkg.isNotEmpty()) pm.getPackageInfo(pkg, 0).versionName ?: "?" else null
-        } catch (_: Exception) { null }
+        } catch (_: Exception) {
+            null
+        }
         return PackageDetails(
             fileName = displayName, kind = kind, label = label, packageName = pkg,
             versionName = version, sizeBytes = size, splitCount = splitCount,
@@ -133,13 +152,15 @@ object PackageAnalyzer {
 
 /** Chooses which APKs of a split package fit this device (CPU, screen density, languages). */
 object SplitPicker {
-    private val abis = setOf("arm64_v8a", "armeabi_v7a", "armeabi", "x86", "x86_64", "mips", "mips64")
+    private val abis =
+        setOf("arm64_v8a", "armeabi_v7a", "armeabi", "x86", "x86_64", "mips", "mips64")
     private val densities = linkedMapOf(
         "ldpi" to 120, "mdpi" to 160, "tvdpi" to 213, "hdpi" to 240,
         "xhdpi" to 320, "xxhdpi" to 480, "xxxhdpi" to 640,
     )
 
-    private fun stem(entry: String) = entry.substringAfterLast('/').removeSuffix(".apk").removeSuffix(".APK")
+    private fun stem(entry: String) =
+        entry.substringAfterLast('/').removeSuffix(".apk").removeSuffix(".APK")
 
     /** The config token of a split name (like "arm64_v8a"), or null for a base or feature split. */
     private fun configOf(entry: String): String? {
@@ -169,7 +190,8 @@ object SplitPicker {
         val deviceAbis = Build.SUPPORTED_ABIS.map { it.replace('-', '_') }
         val dpi = ctx.resources.displayMetrics.densityDpi
         val nearest = densities.entries.minByOrNull { abs(it.value - dpi) }!!.key
-        val langs = LocaleList.getDefault().let { l -> (0 until l.size()).map { l[it].language } }.toMutableSet()
+        val langs = LocaleList.getDefault().let { l -> (0 until l.size()).map { l[it].language } }
+            .toMutableSet()
             .apply { add("en"); add(Locale.getDefault().language) }
         val out = mutableListOf<String>()
         // ABI: only the best match for this device.

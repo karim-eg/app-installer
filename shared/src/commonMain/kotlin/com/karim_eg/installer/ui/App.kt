@@ -2,6 +2,7 @@ package com.karim_eg.installer.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,9 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,13 +24,12 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -39,11 +37,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -55,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -63,9 +61,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.graphics.Color
 
 private fun mb(bytes: Long, unit: String): String {
     val tenths = (bytes * 10 / (1024 * 1024)).coerceAtLeast(1)
@@ -168,6 +163,7 @@ private fun HomeTab(state: UiState, actions: Actions, s: Strings, adSlot: @Compo
                         Text(s.analyzing, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
+
                 is Phase.Ready -> ReadyCard(p.details, state.canInstall, s, actions)
                 is Phase.Installing -> InstallingCard(p, s)
                 is Phase.Success -> SuccessCard(p.details, s, actions)
@@ -192,7 +188,8 @@ private fun BigCard(content: @Composable () -> Unit) {
 @Composable
 private fun RoundIcon(icon: ImageVector, size: Int = 72, tint: Boolean = true) {
     Box(
-        Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+        Modifier.size(size.dp).clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -276,7 +273,10 @@ private fun Chip(text: String) {
 
 @Composable
 private fun AppHeader(d: PackageDetails) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
         if (d.icon != null) {
             Image(
                 d.icon, null,
@@ -287,9 +287,19 @@ private fun AppHeader(d: PackageDetails) {
             RoundIcon(Icons.Default.Add, 64)
         }
         Column(Modifier.weight(1f)) {
-            Text(d.label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2)
+            Text(
+                d.label,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2
+            )
             if (d.packageName.isNotEmpty()) {
-                Text(d.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(
+                    d.packageName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
             }
         }
     }
@@ -297,9 +307,17 @@ private fun AppHeader(d: PackageDetails) {
 
 @Composable
 private fun Fact(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(start = 16.dp))
+        Text(
+            value,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            modifier = Modifier.padding(start = 16.dp)
+        )
     }
 }
 
@@ -315,7 +333,8 @@ private fun ReadyCard(d: PackageDetails, canInstall: Boolean, s: Strings, action
         Spacer(Modifier.height(8.dp))
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp, vertical = 8.dp),
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             if (d.versionName.isNotEmpty()) Fact(s.version, d.versionName)
             if (d.installedVersion != null) Fact(s.installedNow, d.installedVersion)
@@ -324,11 +343,18 @@ private fun ReadyCard(d: PackageDetails, canInstall: Boolean, s: Strings, action
         }
         if (d.kind == PackageKind.Aab) {
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
                 Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.primary)
                 Column {
                     Text(s.aabTitle, fontWeight = FontWeight.SemiBold)
-                    Text(s.aabBody, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        s.aabBody,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -339,14 +365,29 @@ private fun ReadyCard(d: PackageDetails, canInstall: Boolean, s: Strings, action
                 Spacer(Modifier.height(4.dp))
                 Text(s.allowBody, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = actions::allowInstalls, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.allowButton, fontWeight = FontWeight.SemiBold) }
+                Button(
+                    onClick = actions::allowInstalls,
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(18.dp)
+                ) { Text(s.allowButton, fontWeight = FontWeight.SemiBold) }
                 Spacer(Modifier.height(8.dp))
-                TextButton(onClick = actions::reset, modifier = Modifier.fillMaxWidth()) { Text(s.cancel) }
+                TextButton(
+                    onClick = actions::reset,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(s.cancel) }
             }
+
             else -> {
-                Button(onClick = actions::install, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.install, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+                Button(
+                    onClick = actions::install,
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(18.dp)
+                ) { Text(s.install, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
                 Spacer(Modifier.height(8.dp))
-                TextButton(onClick = actions::reset, modifier = Modifier.fillMaxWidth()) { Text(s.cancel) }
+                TextButton(
+                    onClick = actions::reset,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(s.cancel) }
             }
         }
     }
@@ -369,13 +410,33 @@ private fun InstallingCard(p: Phase.Installing, s: Strings) {
 @Composable
 private fun SuccessCard(d: PackageDetails, s: Strings, actions: Actions) {
     BigCard {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             RoundIcon(Icons.Default.Check, 84)
-            Text(s.successTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text(d.label, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, textAlignCenter = true)
+            Text(
+                s.successTitle,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                d.label,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                textAlignCenter = true
+            )
             Spacer(Modifier.height(4.dp))
-            Button(onClick = { actions.openApp(d.packageName) }, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.open, fontWeight = FontWeight.SemiBold) }
-            TextButton(onClick = actions::reset, modifier = Modifier.fillMaxWidth()) { Text(s.done) }
+            Button(
+                onClick = { actions.openApp(d.packageName) },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(18.dp)
+            ) { Text(s.open, fontWeight = FontWeight.SemiBold) }
+            TextButton(
+                onClick = actions::reset,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(s.done) }
         }
     }
 }
@@ -393,25 +454,50 @@ private fun FailedCard(p: Phase.Failed, s: Strings, actions: Actions) {
         FailReason.Other -> s.failOther
     }
     BigCard {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             RoundIcon(Icons.Default.Close, 84)
-            Text(s.failedTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                s.failedTitle,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
             Text(msg, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlignCenter = true)
             if (p.detail.isNotEmpty() && p.reason == FailReason.Other) {
-                Text(p.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlignCenter = true)
+                Text(
+                    p.detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlignCenter = true
+                )
             }
             Spacer(Modifier.height(4.dp))
-            Button(onClick = actions::reset, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.tryAgain, fontWeight = FontWeight.SemiBold) }
+            Button(
+                onClick = actions::reset,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(18.dp)
+            ) { Text(s.tryAgain, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
 
 @Composable
-private fun HistoryTab(state: UiState, actions: Actions, s: Strings, adSlot: @Composable () -> Unit) {
+private fun HistoryTab(
+    state: UiState,
+    actions: Actions,
+    s: Strings,
+    adSlot: @Composable () -> Unit
+) {
     var ask by remember { mutableStateOf(false) }
     if (state.history.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 RoundIcon(Icons.AutoMirrored.Filled.List, 72)
                 Text(s.historyEmpty, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -444,7 +530,8 @@ private fun HistoryTab(state: UiState, actions: Actions, s: Strings, adSlot: @Co
                             Column(Modifier.weight(1f)) {
                                 Text(h.label, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                 Text(
-                                    listOf(h.versionName, h.timeText).filter { it.isNotEmpty() }.joinToString(" · "),
+                                    listOf(h.versionName, h.timeText).filter { it.isNotEmpty() }
+                                        .joinToString(" · "),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -462,14 +549,21 @@ private fun HistoryTab(state: UiState, actions: Actions, s: Strings, adSlot: @Co
         }
         item { adSlot() }
         item {
-            TextButton(onClick = { ask = true }, modifier = Modifier.fillMaxWidth()) { Text(s.historyClear) }
+            TextButton(
+                onClick = { ask = true },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(s.historyClear) }
         }
     }
     if (ask) {
         AlertDialog(
             onDismissRequest = { ask = false },
             title = { Text(s.clearAsk) },
-            confirmButton = { TextButton(onClick = { ask = false; actions.clearHistory() }) { Text(s.yes) } },
+            confirmButton = {
+                TextButton(onClick = {
+                    ask = false; actions.clearHistory()
+                }) { Text(s.yes) }
+            },
             dismissButton = { TextButton(onClick = { ask = false }) { Text(s.no) } },
         )
     }
@@ -485,18 +579,39 @@ private fun SettingsTab(state: UiState, actions: Actions, s: Strings) {
         item {
             SettingsSection(s.appearance) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ChoiceChip(state.theme == ThemeMode.System, s.themeSystem) { actions.setTheme(ThemeMode.System) }
-                    ChoiceChip(state.theme == ThemeMode.Light, s.themeLight) { actions.setTheme(ThemeMode.Light) }
-                    ChoiceChip(state.theme == ThemeMode.Dark, s.themeDark) { actions.setTheme(ThemeMode.Dark) }
+                    ChoiceChip(state.theme == ThemeMode.System, s.themeSystem) {
+                        actions.setTheme(
+                            ThemeMode.System
+                        )
+                    }
+                    ChoiceChip(state.theme == ThemeMode.Light, s.themeLight) {
+                        actions.setTheme(
+                            ThemeMode.Light
+                        )
+                    }
+                    ChoiceChip(state.theme == ThemeMode.Dark, s.themeDark) {
+                        actions.setTheme(
+                            ThemeMode.Dark
+                        )
+                    }
                 }
             }
         }
         item {
             SettingsSection(s.language) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ChoiceChip(state.lang == Lang.System, s.langSystem) { actions.setLang(Lang.System) }
-                    ChoiceChip(state.lang == Lang.English, "English") { actions.setLang(Lang.English) }
-                    ChoiceChip(state.lang == Lang.Arabic, "العربية") { actions.setLang(Lang.Arabic) }
+                    ChoiceChip(
+                        state.lang == Lang.System,
+                        s.langSystem
+                    ) { actions.setLang(Lang.System) }
+                    ChoiceChip(
+                        state.lang == Lang.English,
+                        "English"
+                    ) { actions.setLang(Lang.English) }
+                    ChoiceChip(
+                        state.lang == Lang.Arabic,
+                        "العربية"
+                    ) { actions.setLang(Lang.Arabic) }
                 }
             }
         }
@@ -504,7 +619,11 @@ private fun SettingsTab(state: UiState, actions: Actions, s: Strings) {
             SettingsSection(s.about) {
                 Fact(s.versionLabel, state.appVersion)
                 if (state.privacyOptionsRequired) {
-                    androidx.compose.material3.TextButton(onClick = { actions.showPrivacyOptions() }) { Text(s.adsPrivacy) }
+                    androidx.compose.material3.TextButton(onClick = { actions.showPrivacyOptions() }) {
+                        Text(
+                            s.adsPrivacy
+                        )
+                    }
                 }
             }
         }
@@ -515,7 +634,10 @@ private fun SettingsTab(state: UiState, actions: Actions, s: Strings) {
 @Composable
 private fun DeveloperCard(s: Strings) {
     SettingsSection(s.devTitle) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
             Box(
                 Modifier.size(48.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
                 contentAlignment = Alignment.Center,
@@ -528,8 +650,16 @@ private fun DeveloperCard(s: Strings) {
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(s.devName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(s.devRole, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    s.devName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    s.devRole,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         DeveloperIconLinks(MaterialTheme.colorScheme.primary)
@@ -544,7 +674,12 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
             content()
         }
     }
@@ -556,7 +691,12 @@ private fun ChoiceChip(selected: Boolean, label: String, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) },
+        label = {
+            Text(
+                label,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+            )
+        },
         shape = RoundedCornerShape(12.dp),
         colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
             containerColor = androidx.compose.ui.graphics.Color.Transparent,

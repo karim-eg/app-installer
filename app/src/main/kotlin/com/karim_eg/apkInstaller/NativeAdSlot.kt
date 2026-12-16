@@ -11,6 +11,7 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -20,7 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.core.graphics.toColorInt
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
@@ -28,8 +29,6 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
-import com.karim_eg.apkInstaller.BuildConfig
-import androidx.core.graphics.toColorInt
 
 
 @Composable
@@ -40,7 +39,9 @@ fun NativeAdSlot(arabic: Boolean, dark: Boolean, unitId: String) {
         val loader = AdLoader.Builder(ctx, unitId)
             .forNativeAd { loaded -> ad?.destroy(); ad = loaded }
             .withAdListener(object : AdListener() {
-                override fun onAdFailedToLoad(e: LoadAdError) { ad = null }
+                override fun onAdFailedToLoad(e: LoadAdError) {
+                    ad = null
+                }
             })
             .build()
         loader.loadAd(AdRequest.Builder().build())
@@ -54,7 +55,9 @@ fun NativeAdSlot(arabic: Boolean, dark: Boolean, unitId: String) {
     )
 }
 
-private fun dp(c: Context, v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), c.resources.displayMetrics).toInt()
+private fun dp(c: Context, v: Int) =
+    TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), c.resources.displayMetrics)
+        .toInt()
 
 private fun buildView(c: Context, dark: Boolean, arabic: Boolean): NativeAdView {
     val card = if (dark) "#14171F".toColorInt() else Color.WHITE
@@ -65,19 +68,45 @@ private fun buildView(c: Context, dark: Boolean, arabic: Boolean): NativeAdView 
     val amber = "#3DDC84".toColorInt()
 
     val root = NativeAdView(c)
-    root.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    root.layoutParams = ViewGroup.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+    )
     root.layoutDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
-    root.background = GradientDrawable().apply { setColor(card); cornerRadius = dp(c, 24).toFloat() }
-    val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 16)) }
+    root.background =
+        GradientDrawable().apply { setColor(card); cornerRadius = dp(c, 24).toFloat() }
+    val col = LinearLayout(c).apply {
+        orientation = LinearLayout.VERTICAL; setPadding(
+        dp(c, 16),
+        dp(c, 16),
+        dp(c, 16),
+        dp(c, 16)
+    )
+    }
 
-    val header = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    val icon = ImageView(c).apply { layoutParams = LinearLayout.LayoutParams(dp(c, 44), dp(c, 44)); adjustViewBounds = true }
+    val header = LinearLayout(c).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+    }
+    val icon = ImageView(c).apply {
+        layoutParams = LinearLayout.LayoutParams(dp(c, 44), dp(c, 44)); adjustViewBounds = true
+    }
     val titles = LinearLayout(c).apply {
         orientation = LinearLayout.VERTICAL
-        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(c, 12); marginEnd = dp(c, 8) }
+        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            .apply { marginStart = dp(c, 12); marginEnd = dp(c, 8) }
     }
-    val headline = TextView(c).apply { setTextColor(text); setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 2 }
-    val advertiser = TextView(c).apply { setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); maxLines = 1 }
+    val headline = TextView(c).apply {
+        setTextColor(text); setTextSize(
+        TypedValue.COMPLEX_UNIT_SP,
+        16f
+    ); setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 2
+    }
+    val advertiser = TextView(c).apply {
+        setTextColor(sub); setTextSize(
+        TypedValue.COMPLEX_UNIT_SP,
+        12f
+    ); maxLines = 1
+    }
     titles.addView(headline); titles.addView(advertiser)
     val badge = TextView(c).apply {
         this.text = if (arabic) "إعلان" else "Ad"
@@ -87,12 +116,22 @@ private fun buildView(c: Context, dark: Boolean, arabic: Boolean): NativeAdView 
     }
     header.addView(icon); header.addView(titles); header.addView(badge)
 
-    val body = TextView(c).apply { setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); maxLines = 3; setPadding(0, dp(c, 12), 0, 0) }
-    val media = MediaView(c).apply { layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 170)).apply { topMargin = dp(c, 12) } }
+    val body = TextView(c).apply {
+        setTextColor(sub); setTextSize(
+        TypedValue.COMPLEX_UNIT_SP,
+        14f
+    ); maxLines = 3; setPadding(0, dp(c, 12), 0, 0)
+    }
+    val media = MediaView(c).apply {
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 170))
+            .apply { topMargin = dp(c, 12) }
+    }
     val cta = Button(c).apply {
         isAllCaps = false; setTextColor(onPrimary)
-        background = GradientDrawable().apply { setColor(primary); cornerRadius = dp(c, 16).toFloat() }
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 48)).apply { topMargin = dp(c, 12) }
+        background =
+            GradientDrawable().apply { setColor(primary); cornerRadius = dp(c, 16).toFloat() }
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 48))
+            .apply { topMargin = dp(c, 12) }
     }
     col.addView(header); col.addView(body); col.addView(media); col.addView(cta)
     root.addView(col)
@@ -103,13 +142,23 @@ private fun buildView(c: Context, dark: Boolean, arabic: Boolean): NativeAdView 
 
 private fun bind(v: NativeAdView, ad: NativeAd) {
     (v.headlineView as TextView).text = ad.headline
-    (v.advertiserView as TextView).apply { text = ad.advertiser ?: ""; visibility = if (ad.advertiser == null) View.GONE else View.VISIBLE }
-    (v.bodyView as TextView).apply { text = ad.body ?: ""; visibility = if (ad.body == null) View.GONE else View.VISIBLE }
+    (v.advertiserView as TextView).apply {
+        text = ad.advertiser ?: ""; visibility =
+        if (ad.advertiser == null) View.GONE else View.VISIBLE
+    }
+    (v.bodyView as TextView).apply {
+        text = ad.body ?: ""; visibility = if (ad.body == null) View.GONE else View.VISIBLE
+    }
     (v.iconView as ImageView).apply {
         val d = ad.icon?.drawable
-        if (d != null) { setImageDrawable(d); visibility = View.VISIBLE } else visibility = View.GONE
+        if (d != null) {
+            setImageDrawable(d); visibility = View.VISIBLE
+        } else visibility = View.GONE
     }
-    (v.callToActionView as Button).apply { text = ad.callToAction ?: ""; visibility = if (ad.callToAction == null) View.GONE else View.VISIBLE }
+    (v.callToActionView as Button).apply {
+        text = ad.callToAction ?: ""; visibility =
+        if (ad.callToAction == null) View.GONE else View.VISIBLE
+    }
     v.mediaView?.mediaContent = ad.mediaContent
     v.setNativeAd(ad)
 }

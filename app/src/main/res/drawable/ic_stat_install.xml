@@ -1,5 +1,11 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
     <!-- Notification small icon: file page with the download arrow and bar cut out -->
-    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M4.44,0.0 L13.33,0.0 L19.56,6.22 L19.56,24.0 L4.44,24.0 Z M10.44,7.11 L13.56,7.11 L13.56,12.44 L16.67,12.44 L12.0,17.78 L7.33,12.44 L10.44,12.44 Z M7.56,19.56 L16.44,19.56 L16.44,21.33 L7.56,21.33 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M4.44,0.0 L13.33,0.0 L19.56,6.22 L19.56,24.0 L4.44,24.0 Z M10.44,7.11 L13.56,7.11 L13.56,12.44 L16.67,12.44 L12.0,17.78 L7.33,12.44 L10.44,12.44 Z M7.56,19.56 L16.44,19.56 L16.44,21.33 L7.56,21.33 Z" />
 </vector>

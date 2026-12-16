@@ -27,7 +27,12 @@ object AdConsent {
         // A previous session may already allow ads: start right away, then refresh.
         update(activity, info)
         info.requestConsentInfoUpdate(activity, params, {
-            UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { update(activity, info) }
+            UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
+                update(
+                    activity,
+                    info
+                )
+            }
         }, { update(activity, info) })
     }
 

@@ -12,7 +12,10 @@ class AabConverterTest {
         if (!aab.exists() || !aapt2.exists()) return
         val out = File("/tmp/aabout/out.apk")
         out.parentFile.mkdirs()
-        AabConverter(aapt2, listOf("arm64-v8a")) { File("src/main/res/raw/converted_key.p12").inputStream() }
+        AabConverter(
+            aapt2,
+            listOf("arm64-v8a")
+        ) { File("src/main/res/raw/converted_key.p12").inputStream() }
             .convert(aab, File("/tmp/aabout/work"), out)
         assertTrue(out.length() > 1000)
     }

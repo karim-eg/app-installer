@@ -32,7 +32,8 @@ sealed interface Phase {
     data class Ready(val details: PackageDetails) : Phase
     data class Installing(val details: PackageDetails, val progress: Float) : Phase
     data class Success(val details: PackageDetails) : Phase
-    data class Failed(val details: PackageDetails?, val reason: FailReason, val detail: String) : Phase
+    data class Failed(val details: PackageDetails?, val reason: FailReason, val detail: String) :
+        Phase
 }
 
 data class HistoryItem(

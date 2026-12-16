@@ -29,9 +29,10 @@ class MainActivity : ComponentActivity() {
             val state by AppModel.state.collectAsState()
             val canAds by AdConsent.canRequestAds.collectAsState()
             val privacyRequired by AdConsent.privacyOptionsRequired.collectAsState()
-            val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                if (uri != null) AppModel.open(uri)
-            }
+            val picker =
+                rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) AppModel.open(uri)
+                }
 
             val actions = object : Actions {
                 override fun pickFile() = picker.launch(arrayOf("*/*"))
@@ -45,8 +46,19 @@ class MainActivity : ComponentActivity() {
                 override fun showPrivacyOptions() = AdConsent.showPrivacyOptions(this@MainActivity)
             }
 
-            val dark = when (state.theme) { ThemeMode.Dark -> true; ThemeMode.Light -> false; else -> isSystemInDarkTheme() }
-            InstallerApp(state.copy(privacyOptionsRequired = privacyRequired), actions) { history -> if (canAds) NativeAdSlot(state.arabic, dark, if (history) BuildConfig.HISTORY_NATIVE_AD_UNIT_ID else BuildConfig.NATIVE_AD_UNIT_ID) }
+            val dark = when (state.theme) {
+                ThemeMode.Dark -> true; ThemeMode.Light -> false; else -> isSystemInDarkTheme()
+            }
+            InstallerApp(
+                state.copy(privacyOptionsRequired = privacyRequired),
+                actions
+            ) { history ->
+                if (canAds) NativeAdSlot(
+                    state.arabic,
+                    dark,
+                    if (history) BuildConfig.HISTORY_NATIVE_AD_UNIT_ID else BuildConfig.NATIVE_AD_UNIT_ID
+                )
+            }
         }
     }
 
@@ -68,6 +80,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 @Suppress("DEPRECATION") i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
             }
+
             else -> null
         }
         if (uri != null) AppModel.open(uri)
