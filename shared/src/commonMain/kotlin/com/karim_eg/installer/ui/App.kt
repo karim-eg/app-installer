@@ -75,7 +75,6 @@ private fun mb(bytes: Long, unit: String): String {
     return "${tenths / 10}.${tenths % 10} $unit"
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InstallerApp(
     state: UiState,

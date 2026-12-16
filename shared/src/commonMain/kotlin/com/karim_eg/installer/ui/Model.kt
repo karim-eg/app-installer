@@ -10,10 +10,10 @@ enum class PackageKind(val label: String) {
     Apk("APK"), Xapk("XAPK"), Apks("APKS"), Apkm("APKM"), Aab("AAB"), Unknown("?")
 }
 
-/** Why an install did not finish. The UI turns this into a localized message. */
+
 enum class FailReason { Blocked, Conflict, Incompatible, Invalid, Storage, Aborted, Unsupported, Downgrade, Signature, Other }
 
-/** One signing certificate, already formatted for display. */
+
 data class Certificate(
     val sha256: String,
     val subject: String,
@@ -22,10 +22,7 @@ data class Certificate(
     val validUntil: String,
 )
 
-/**
- * The key a file is signed with and, when the app is installed, the key the installed copy has.
- * [mismatch] means Android will refuse to update the installed app with this file.
- */
+
 data class Signatures(
     val file: List<Certificate> = emptyList(),
     val installed: List<Certificate> = emptyList(),
@@ -35,10 +32,9 @@ data class Signatures(
     val known: Boolean get() = file.isNotEmpty()
 }
 
-/** One permission a package asks for. [dangerous] marks the ones Android treats as sensitive. */
+
 data class PermissionItem(val name: String, val label: String, val dangerous: Boolean)
 
-/** How the file's version sits against the installed one. */
 enum class VersionRelation { NotInstalled, Newer, Same, Older, Unknown }
 
 data class PackageDetails(
@@ -77,7 +73,6 @@ data class HistoryItem(
     val ok: Boolean,
 )
 
-/** Where one file of a batch stands. */
 enum class BatchState { Pending, Running, Installed, Failed }
 
 data class BatchItem(

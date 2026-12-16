@@ -28,14 +28,14 @@ class MainActivity : ComponentActivity() {
             val state by AppModel.state.collectAsState()
             val canAds by AdConsent.canRequestAds.collectAsState()
             val privacyRequired by AdConsent.privacyOptionsRequired.collectAsState()
-            // One picker for both flows: one file goes through the single-file screen, several go to
-            // the batch screen.val picker =
+
+            val picker =
                 rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-                when {
-                    uris.isEmpty() -> Unit
-                    uris.size == 1 -> AppModel.open(uris.first())
-                    else -> AppModel.openBatch(uris)
-                }
+                    when {
+                        uris.isEmpty() -> Unit
+                        uris.size == 1 -> AppModel.open(uris.first())
+                        else -> AppModel.openBatch(uris)
+                    }
                 }
 
             val actions = object : Actions {
