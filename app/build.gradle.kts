@@ -20,13 +20,9 @@ android {
         applicationId = "com.karim_eg.apkInstaller"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.1.0"
 
-        // Play needs 16 KB aligned native libs on 64-bit ABIs. The bundled aapt2 for x86_64 is only
-        // 4 KB aligned and there is no 16 KB build of it, so x86 ABIs are left out. arm64-v8a and
-        // armeabi-v7a (aapt2 built 64 KB aligned) are kept; x86 devices run those through translation.
-        //noinspection ChromeOsAbiSupport
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
@@ -48,6 +44,7 @@ android {
             keyAlias = "upload"
             keyPassword = System.getenv("KEY_PASSWORD")
         }
+
         create("testBuild") {
             storeFile = rootProject.file("ci/installer-test.jks")
             storePassword = "installer"
