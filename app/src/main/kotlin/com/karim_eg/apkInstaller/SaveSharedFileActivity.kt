@@ -17,7 +17,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Share-sheet action that lets the user save a package file to a location they choose. */
 class SaveSharedFileActivity : ComponentActivity() {
     private var stagedFile: File? = null
     private var suggestedName = "app.apk"
