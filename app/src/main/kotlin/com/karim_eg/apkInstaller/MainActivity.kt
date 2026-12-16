@@ -1,7 +1,6 @@
 package com.karim_eg.apkInstaller
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,13 +28,18 @@ class MainActivity : ComponentActivity() {
             val state by AppModel.state.collectAsState()
             val canAds by AdConsent.canRequestAds.collectAsState()
             val privacyRequired by AdConsent.privacyOptionsRequired.collectAsState()
-            val picker =
-                rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                    if (uri != null) AppModel.open(uri)
+            // One picker for both flows: one file goes through the single-file screen, several go to
+            // the batch screen.val picker =
+                rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+                when {
+                    uris.isEmpty() -> Unit
+                    uris.size == 1 -> AppModel.open(uris.first())
+                    else -> AppModel.openBatch(uris)
+                }
                 }
 
             val actions = object : Actions {
-                override fun pickFile() = picker.launch(arrayOf("*/*"))
+                override fun pickFiles() = picker.launch(arrayOf("*/*"))
                 override fun install() = AppModel.install()
                 override fun reset() = AppModel.reset()
                 override fun openApp(packageName: String) = AppModel.openApp(packageName)
@@ -44,6 +48,8 @@ class MainActivity : ComponentActivity() {
                 override fun setTheme(mode: ThemeMode) = AppModel.setTheme(mode)
                 override fun setLang(lang: Lang) = AppModel.setLang(lang)
                 override fun showPrivacyOptions() = AdConsent.showPrivacyOptions(this@MainActivity)
+                override fun installBatch() = AppModel.installBatch()
+                override fun cancelBatch() = AppModel.cancelBatch()
             }
 
             val dark = when (state.theme) {
@@ -73,16 +79,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(i: Intent?) {
-        val uri: Uri? = when (i?.action) {
-            Intent.ACTION_VIEW -> i.data
-            Intent.ACTION_SEND -> if (android.os.Build.VERSION.SDK_INT >= 33) {
-                i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-            } else {
-                @Suppress("DEPRECATION") i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-            }
+        val uri = if (i?.action == Intent.ACTION_VIEW) i.data
 
-            else -> null
-        }
+            else null
         if (uri != null) AppModel.open(uri)
     }
 }

@@ -238,6 +238,13 @@
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.APKM" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.APKM" />
             </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".SaveSharedFileActivity"
+            android:exported="true"
+            android:label="@string/save_to_files"
+            android:theme="@style/Theme.Installer">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

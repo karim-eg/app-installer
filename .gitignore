@@ -6,3 +6,16 @@ local.properties
 .kotlin/
 captures/
 signApp/
+
+# Signing material and machine-only files: never commit these.
+my-upload-key.jks
+*.jks
+*.keystore
+*.p12
+keystore.properties
+secrets.properties
+.env
+google-services.json
+# The test key used for debug builds and the key the app uses to sign converted AABs are on purpose.
+!ci/installer-test.jks
+!app/src/main/res/raw/converted_key.p12
