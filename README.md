@@ -9,8 +9,16 @@
 </p>
 
 <p align="center">
-  <a href="https://play.google.com/store/apps/details?id=com.karim_eg.apkInstaller">Get it on Google Play</a>
+  <a href="https://play.google.com/store/apps/details?id=com.karim_eg.apkInstaller">
+    <img src="https://img.shields.io/badge/Google_Play-Download-3DDC84?logo=googleplay&logoColor=white" alt="Get it on Google Play">
+  </a>
+  <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0 and up">
+  <img src="https://img.shields.io/badge/Kotlin-Compose_Multiplatform-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin Compose Multiplatform">
+  <img src="https://kotlin.link/awesome-kotlin.svg">
+  <img src="https://app.codacy.com/project/badge/Grade/8a428ccbcbf141349d17751aff8b0ba7">
 </p>
+
+Don't forget to <a href="https://github.com/karim-eg/app-installer">Star</a> the project
 
 ## Screenshots
 
@@ -21,12 +29,6 @@ Current screenshots:
 | <img src="docs/screenshots/current-en-install.jpg" width="180" alt="Install screen"> | <img src="docs/screenshots/current-en-file-details.jpg" width="180" alt="File details"> | <img src="docs/screenshots/current-en-batch-install.jpg" width="180" alt="Batch install"> |
 | History | Settings | |
 | <img src="docs/screenshots/current-en-history.jpg" width="180" alt="Install history"> | <img src="docs/screenshots/current-en-settings.jpg" width="180" alt="Settings"> | |
-
-Earlier screenshots:
-
-| Choose a file | AAB converted on the phone | Package details before install | Settings |
-|:--:|:--:|:--:|:--:|
-| <img src="docs/screenshots/01-install.png" width="180" alt="Choose a package file"> | <img src="docs/screenshots/02-aab-converted.png" width="180" alt="AAB converted to an APK"> | <img src="docs/screenshots/03-apk-details.png" width="180" alt="Package details"> | <img src="docs/screenshots/04-settings.png" width="180" alt="Settings"> |
 
 ## What it does
 
