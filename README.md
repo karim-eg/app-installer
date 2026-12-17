@@ -74,4 +74,4 @@ Karim Abdallah
 
 - GitHub: [@karim-eg](https://github.com/karim-eg)
 - Google Play: [Karim's apps](https://play.google.com/store/apps/dev?id=6033125290854254520)
-- Website: [karim-eg.github.io](https://karim-eg.github.io)
+- Website: [karim-eg.com](https://karim-eg.com)
