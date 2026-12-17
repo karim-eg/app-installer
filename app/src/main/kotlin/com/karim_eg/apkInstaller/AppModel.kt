@@ -44,6 +44,8 @@ object AppModel {
     private var batchQueue: List<Pair<String, Analyzed>> = emptyList()
     /** Set while one install of a batch is waiting for its result from [InstallReceiver]. */
     private var pendingResult: CompletableDeferred<Pair<Int, String>>? = null
+    /** The package the user asked Android to remove before installing the current file again. */
+    private var uninstallTarget: String? = null
 
     private val prefs get() = app.getSharedPreferences("installer", Context.MODE_PRIVATE)
 
@@ -69,6 +71,33 @@ object AppModel {
 
     fun refreshPermission() {
         _state.update { it.copy(canInstall = canInstall(), arabic = isArabic(it.lang)) }
+    }
+
+    private fun isInstalled(pkg: String): Boolean =
+        pkg.isNotEmpty() && runCatching { app.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+
+    /**
+     * Opens Android's uninstall dialog for the installed copy of the current file. Android does not
+     * let one app remove another silently, so the user confirms there; [onResume] finishes the job
+     * once the app is really gone.
+     */
+    fun uninstallAndInstall() {
+        val a = current ?: return
+        val pkg = a.details.packageName
+        if (pkg.isEmpty() || pkg == app.packageName) return
+        uninstallTarget = pkg
+        val i = Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg"))
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (!runCatching { app.startActivity(i) }.isSuccess) uninstallTarget = null
+    }
+
+    /** Back in front: refresh the install permission and finish an uninstall the user just approved. */
+    fun onResume() {
+        refreshPermission()
+        val pkg = uninstallTarget ?: return
+        uninstallTarget = null
+        if (isInstalled(pkg)) return
+        install()
     }
 
     fun setTheme(m: ThemeMode) { prefs.edit { putInt("theme", m.ordinal) }; _state.update { it.copy(theme = m) } }
@@ -223,7 +252,9 @@ object AppModel {
         _state.update {
             it.copy(phase = if (ok && d != null) Phase.Success(d) else Phase.Failed(d, reason, detail))
         }
-        scope.launch(Dispatchers.IO) { File(app.cacheDir, "incoming").deleteRecursively() }
+        // A failed install keeps the file: the user can uninstall the old app and install this one
+        // from the same screen without picking it again.
+        if (ok) scope.launch(Dispatchers.IO) { File(app.cacheDir, "incoming").deleteRecursively() }
     }
 
     private fun timeText(): String =

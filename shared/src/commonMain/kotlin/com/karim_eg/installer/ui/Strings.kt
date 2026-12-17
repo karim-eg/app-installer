@@ -94,6 +94,14 @@ class Strings(
     val sigValid: String,
     val sigMismatchShort: String,
     val sigErrorShort: String,
+    // A file that cannot go over the installed app: what is wrong, and the way out.
+    val conflictTitle: String,
+    val conflictSignature: String,
+    val conflictDowngrade: String,
+    val conflictBoth: String,
+    val conflictDataNote: String,
+    val uninstallAndInstall: String,
+    val installAnyway: String,
 )
 
 val EnStrings = Strings(
@@ -187,6 +195,13 @@ val EnStrings = Strings(
     sigValid = "Signature valid",
     sigMismatchShort = "Signature mismatch",
     sigErrorShort = "Signature unreadable",
+    conflictTitle = "This file can't install over the app you have",
+    conflictSignature = "It is signed with a different key than the installed app, so Android will refuse it.",
+    conflictDowngrade = "It is an older version than the installed app, so Android will refuse it.",
+    conflictBoth = "It is signed with a different key and it is an older version, so Android will refuse it.",
+    conflictDataNote = "Uninstalling the old app deletes its data.",
+    uninstallAndInstall = "Uninstall and install",
+    installAnyway = "Install anyway",
 )
 
 val ArStrings = Strings(
@@ -280,4 +295,11 @@ val ArStrings = Strings(
     sigValid = "التوقيع صالح",
     sigMismatchShort = "التوقيع مختلف",
     sigErrorShort = "التوقيع غير مقروء",
+    conflictTitle = "هذا الملف لا يُثبَّت فوق التطبيق الموجود",
+    conflictSignature = "موقَّع بمفتاح مختلف عن التطبيق المثبَّت، وسيرفضه أندرويد.",
+    conflictDowngrade = "إصداره أقدم من الإصدار المثبَّت، وسيرفضه أندرويد.",
+    conflictBoth = "موقَّع بمفتاح مختلف وإصداره أقدم، وسيرفضه أندرويد.",
+    conflictDataNote = "حذف التطبيق القديم يمسح بياناته.",
+    uninstallAndInstall = "احذف وثبِّت",
+    installAnyway = "ثبِّت على أي حال",
 )

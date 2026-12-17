@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
                 override fun showPrivacyOptions() = AdConsent.showPrivacyOptions(this@MainActivity)
                 override fun installBatch() = AppModel.installBatch()
                 override fun cancelBatch() = AppModel.cancelBatch()
+                override fun uninstallAndInstall() = AppModel.uninstallAndInstall()
             }
 
             val dark = when (state.theme) {
@@ -75,7 +76,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        AppModel.refreshPermission()
+        AppModel.onResume()
     }
 
     private fun handle(i: Intent?) {
