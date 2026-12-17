@@ -37,6 +37,9 @@ data class PermissionItem(val name: String, val label: String, val dangerous: Bo
 
 enum class VersionRelation { NotInstalled, Newer, Same, Older, Unknown }
 
+/** Why Android will refuse this file over the copy already installed. */
+enum class ConflictKind { None, Signature, Downgrade, Both }
+
 data class PackageDetails(
     val fileName: String,
     val kind: PackageKind,
@@ -53,7 +56,23 @@ data class PackageDetails(
     val versionRelation: VersionRelation = VersionRelation.Unknown,
     val signatures: Signatures = Signatures(),
     val permissions: List<PermissionItem> = emptyList(),
-)
+) {
+    /**
+     * True when this file cannot go over the installed app: it is signed with a different key, or it
+     * is an older version. Android refuses both, so the installed copy has to be removed first.
+     *
+     * A bundle converted on the phone is left out on purpose: it is re-signed with App Installer's
+     * own key, so the comparison would flag every AAB. Its own notice covers that case.
+     */
+    val conflict: ConflictKind
+        get() = when {
+            installedVersion == null -> ConflictKind.None
+            signatures.mismatch && versionRelation == VersionRelation.Older -> ConflictKind.Both
+            signatures.mismatch -> ConflictKind.Signature
+            versionRelation == VersionRelation.Older -> ConflictKind.Downgrade
+            else -> ConflictKind.None
+        }
+}
 
 sealed interface Phase {
     data object Idle : Phase
@@ -112,4 +131,7 @@ interface Actions {
     fun showPrivacyOptions()
     fun installBatch()
     fun cancelBatch()
+
+    /** Removes the installed copy of the current file, then installs it. */
+    fun uninstallAndInstall()
 }

@@ -325,6 +325,7 @@ private fun ReadyCard(d: PackageDetails, canInstall: Boolean, s: Strings, action
         }
         VersionNote(d, s)
         SignatureSummaryCard(d, s)
+        ConflictNotice(d, s)
         if (d.kind == PackageKind.Aab) {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
@@ -347,7 +348,13 @@ private fun ReadyCard(d: PackageDetails, canInstall: Boolean, s: Strings, action
                 TextButton(onClick = actions::reset, modifier = Modifier.fillMaxWidth()) { Text(s.cancel) }
             }
             else -> {
-                Button(onClick = actions::install, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.install, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+                if (d.conflict != ConflictKind.None) {
+                    Button(onClick = actions::uninstallAndInstall, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.uninstallAndInstall, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = actions::install, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(18.dp)) { Text(s.installAnyway) }
+                } else {
+                    Button(onClick = actions::install, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.install, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+                }
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = actions::reset, modifier = Modifier.fillMaxWidth()) { Text(s.cancel) }
             }
@@ -397,6 +404,10 @@ private fun FailedCard(p: Phase.Failed, s: Strings, actions: Actions) {
         FailReason.Unsupported -> s.invalidFile
         FailReason.Other -> s.failOther
     }
+    // Android only reports a key mismatch or a downgrade after the install has already failed, so
+    // offer the same way out here instead of leaving the user to uninstall by hand.
+    val offerUninstall = p.details?.packageName?.isNotEmpty() == true &&
+        (p.reason == FailReason.Signature || p.reason == FailReason.Downgrade || p.reason == FailReason.Conflict)
     BigCard {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             RoundIcon(Icons.Default.Close, 84)
@@ -406,7 +417,13 @@ private fun FailedCard(p: Phase.Failed, s: Strings, actions: Actions) {
                 Text(p.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlignCenter = true)
             }
             Spacer(Modifier.height(4.dp))
-            Button(onClick = actions::reset, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.tryAgain, fontWeight = FontWeight.SemiBold) }
+            if (offerUninstall) {
+                Button(onClick = actions::uninstallAndInstall, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.uninstallAndInstall, fontWeight = FontWeight.SemiBold) }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = actions::reset, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(18.dp)) { Text(s.tryAgain) }
+            } else {
+                Button(onClick = actions::reset, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.tryAgain, fontWeight = FontWeight.SemiBold) }
+            }
         }
     }
 }
@@ -576,6 +593,47 @@ private fun ChoiceChip(selected: Boolean, label: String, onClick: () -> Unit) {
             selectedBorderColor = c.primary,
         ),
     )
+}
+
+/**
+ * Shown on the ready card when the file cannot go over the installed app. Android refuses a
+ * different key and an older version alike, so the card says which one it is and warns that the
+ * installed copy has to go, data included.
+ */
+@Composable
+private fun ConflictNotice(d: PackageDetails, s: Strings) {
+    val kind = d.conflict
+    if (kind == ConflictKind.None) return
+    Row(
+        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.errorContainer).padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            Icons.Default.Warning, null,
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(20.dp),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(s.conflictTitle, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onErrorContainer)
+            Text(
+                when (kind) {
+                    ConflictKind.Signature -> s.conflictSignature
+                    ConflictKind.Downgrade -> s.conflictDowngrade
+                    else -> s.conflictBoth
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            Text(
+                s.conflictDataNote,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
+    }
 }
 
 @Composable
