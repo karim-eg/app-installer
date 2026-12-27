@@ -24,7 +24,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.toColorInt
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdLoader
-import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
@@ -44,7 +43,8 @@ fun NativeAdSlot(arabic: Boolean, dark: Boolean, unitId: String) {
                 }
             })
             .build()
-        loader.loadAd(AdRequest.Builder().build())
+        // Personalised once consent allows it, non-personalised ("npa") until then. See AdConsent.adRequest().
+        loader.loadAd(AdConsent.adRequest())
         onDispose { ad?.destroy(); ad = null }
     }
     val current = ad ?: return
