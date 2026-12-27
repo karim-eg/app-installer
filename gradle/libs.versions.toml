@@ -8,6 +8,9 @@ activityCompose = "1.13.0"
 coreSplashscreen = "1.2.0"
 kotlinxCoroutines = "1.11.0"
 playServicesAds = "25.6.0"
+# Liftoff Monetize (the network formerly called Vungle) mediation adapter. 7.8.1.0 is the adapter Google
+# documents against the 25.x Mobile Ads SDK this app is on; bidding needs 7.3.0.0 or later.
+liftoffAdapter = "7.8.1.0"
 androidx-fragment = "1.9.1"
 umpVersion = "4.0.0"
 apksig = "9.5.3"
@@ -26,6 +29,7 @@ compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMul
 compose-material-icons-core = { module = "org.jetbrains.compose.material:material-icons-core", version.ref = "materialIconsCore" }
 ump = { module = "com.google.android.ump:user-messaging-platform", version.ref = "umpVersion" }
 play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "playServicesAds" }
+liftoff-adapter = { module = "com.google.ads.mediation:vungle", version.ref = "liftoffAdapter" }
 
 test-junit = { module = "junit:junit", version = "4.13.2" }
 apksig = { module = "com.android.tools.build:apksig", version.ref = "apksig" }

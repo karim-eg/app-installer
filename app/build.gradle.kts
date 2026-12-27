@@ -99,10 +99,20 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.play.services.ads)
+    // AdMob mediation: the Liftoff Monetize adapter (Liftoff is the network formerly called Vungle). It pulls the
+    // Vungle SDK and initialises it from the Mobile Ads SDK's own start, so there is no init code for it here.
+    implementation(libs.liftoff.adapter)
     implementation(libs.ump)
     implementation(libs.apksig)
     testImplementation(libs.test.junit)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.compose.runtime)
+}
+
+// The Liftoff adapter's module metadata names Google's next-gen ads artifact ("ads-mobile-sdk") alongside the classic
+// play-services-ads this app uses. The two carry the same classes, so the next-gen copy is excluded exactly as Google's
+// Liftoff integration page says.
+configurations.configureEach {
+    exclude(group = "com.google.android.libraries.ads.mobile.sdk", module = "ads-mobile-sdk")
 }
