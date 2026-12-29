@@ -17,6 +17,7 @@ import com.karim_eg.installer.ui.Lang
 import com.karim_eg.installer.ui.Phase
 import com.karim_eg.installer.ui.ThemeMode
 import com.karim_eg.installer.ui.UiState
+import com.karim_eg.installer.ui.UninstallError
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -80,15 +81,29 @@ object AppModel {
      * Opens Android's uninstall dialog for the installed copy of the current file. Android does not
      * let one app remove another silently, so the user confirms there; [onResume] finishes the job
      * once the app is really gone.
+     *
+     * Every way out of here is reported: a refused intent used to be swallowed, which is why the
+     * button looked dead.
      */
     fun uninstallAndInstall() {
         val a = current ?: return
         val pkg = a.details.packageName
-        if (pkg.isEmpty() || pkg == app.packageName) return
+        if (pkg.isEmpty()) return setUninstallError(UninstallError.Failed)
+        // Android refuses ACTION_DELETE for the caller's own package, so say so instead of nothing.
+        if (pkg == app.packageName) return setUninstallError(UninstallError.Self)
         uninstallTarget = pkg
         val i = Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg"))
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (!runCatching { app.startActivity(i) }.isSuccess) uninstallTarget = null
+        if (runCatching { app.startActivity(i) }.isSuccess) {
+            setUninstallError(UninstallError.None)
+        } else {
+            uninstallTarget = null
+            setUninstallError(UninstallError.Failed)
+        }
+    }
+
+    private fun setUninstallError(e: UninstallError) {
+        _state.update { it.copy(uninstallError = e) }
     }
 
     /** Back in front: refresh the install permission and finish an uninstall the user just approved. */
@@ -105,7 +120,7 @@ object AppModel {
 
     fun open(uri: Uri) {
         batchQueue = emptyList()
-        _state.update { it.copy(phase = Phase.Analyzing, batch = emptyList()) }
+        _state.update { it.copy(phase = Phase.Analyzing, batch = emptyList(), uninstallError = UninstallError.None) }
         scope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { PackageAnalyzer.analyze(app, uri) } }
             val a = r.getOrNull()
@@ -125,7 +140,7 @@ object AppModel {
         current = null
         batchQueue = emptyList()
         scope.launch(Dispatchers.IO) { File(app.cacheDir, "incoming").deleteRecursively() }
-        _state.update { it.copy(phase = Phase.Idle) }
+        _state.update { it.copy(phase = Phase.Idle, uninstallError = UninstallError.None) }
     }
 
     // ---- Batch install ----
@@ -134,7 +149,7 @@ object AppModel {
     fun openBatch(uris: List<Uri>) {
         if (uris.isEmpty()) return
         current = null
-        _state.update { it.copy(phase = Phase.Analyzing, batch = emptyList(), batchRunning = false, batchProgress = 0f) }
+        _state.update { it.copy(phase = Phase.Analyzing, batch = emptyList(), batchRunning = false, batchProgress = 0f, uninstallError = UninstallError.None) }
         scope.launch {
             val analyzed = withContext(Dispatchers.IO) {
                 uris.map { uri -> runCatching { PackageAnalyzer.analyze(app, uri) }.getOrNull() }
@@ -208,7 +223,7 @@ object AppModel {
     fun install() {
         val a = current ?: return
         if (!canInstall()) { refreshPermission(); return }
-        _state.update { it.copy(phase = Phase.Installing(a.details, 0f)) }
+        _state.update { it.copy(phase = Phase.Installing(a.details, 0f), uninstallError = UninstallError.None) }
         scope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -250,7 +265,10 @@ object AppModel {
         val d = current?.details
         if (d != null) addHistory(HistoryItem(d.label, d.packageName, d.versionName, timeText(), ok))
         _state.update {
-            it.copy(phase = if (ok && d != null) Phase.Success(d) else Phase.Failed(d, reason, detail))
+            it.copy(
+                phase = if (ok && d != null) Phase.Success(d) else Phase.Failed(d, reason, detail),
+                uninstallError = UninstallError.None,
+            )
         }
         // A failed install keeps the file: the user can uninstall the old app and install this one
         // from the same screen without picking it again.

@@ -102,6 +102,8 @@ class Strings(
     val conflictDataNote: String,
     val uninstallAndInstall: String,
     val installAnyway: String,
+    val uninstallSelf: String,
+    val uninstallFailed: String,
 )
 
 val EnStrings = Strings(
@@ -202,6 +204,8 @@ val EnStrings = Strings(
     conflictDataNote = "Uninstalling the old app deletes its data.",
     uninstallAndInstall = "Uninstall and install",
     installAnyway = "Install anyway",
+    uninstallSelf = "This file is App Installer itself. Android doesn't let an app remove itself, so this button can't work on it: uninstall it from the system Settings app instead.",
+    uninstallFailed = "Android's uninstall screen didn't open. Try again, or uninstall the app from your phone's Settings.",
 )
 
 val ArStrings = Strings(
@@ -302,4 +306,6 @@ val ArStrings = Strings(
     conflictDataNote = "حذف التطبيق القديم يمسح بياناته.",
     uninstallAndInstall = "احذف وثبِّت",
     installAnyway = "ثبِّت على أي حال",
+    uninstallSelf = "هذا الملف هو تطبيق المثبّت نفسه. أندرويد لا يسمح للتطبيق بحذف نفسه، فالزرار ده مش بيشتغل عليه: احذفه من إعدادات النظام.",
+    uninstallFailed = "شاشة الحذف في أندرويد لم تفتح. حاول مرة أخرى، أو احذف التطبيق من إعدادات الهاتف.",
 )

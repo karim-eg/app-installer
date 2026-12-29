@@ -170,10 +170,10 @@ private fun HomeTab(state: UiState, actions: Actions, s: Strings, adSlot: @Compo
                         Text(s.analyzing, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
-                is Phase.Ready -> ReadyCard(p.details, state.canInstall, s, actions)
+                is Phase.Ready -> ReadyCard(p.details, state.canInstall, state.uninstallError, s, actions)
                 is Phase.Installing -> InstallingCard(p, s)
                 is Phase.Success -> SuccessCard(p.details, s, actions)
-                is Phase.Failed -> FailedCard(p, s, actions)
+                is Phase.Failed -> FailedCard(p, state.uninstallError, s, actions)
             }
         }
         item { adSlot() }
@@ -305,8 +305,40 @@ private fun Fact(label: String, value: String) {
     }
 }
 
+/** "1.0.0 (12)": the name the user reads next to the number Android actually compares. */
+private fun versionWithCode(name: String, code: Long): String = if (code > 0) "$name ($code)" else name
+
+/** Why "Uninstall and install" could not open Android's uninstall screen, shown under the button. */
 @Composable
-private fun ReadyCard(d: PackageDetails, canInstall: Boolean, s: Strings, actions: Actions) {
+private fun UninstallNote(e: UninstallError, s: Strings) {
+    if (e == UninstallError.None) return
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.errorContainer).padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            Icons.Default.Warning, null,
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            if (e == UninstallError.Self) s.uninstallSelf else s.uninstallFailed,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+        )
+    }
+}
+
+@Composable
+private fun ReadyCard(
+    d: PackageDetails,
+    canInstall: Boolean,
+    uninstallError: UninstallError,
+    s: Strings,
+    actions: Actions,
+) {
     BigCard {
         AppHeader(d)
         Spacer(Modifier.height(14.dp))
@@ -319,8 +351,15 @@ private fun ReadyCard(d: PackageDetails, canInstall: Boolean, s: Strings, action
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            if (d.versionName.isNotEmpty()) Fact(s.version, d.versionName)
-            if (d.installedVersion != null) Fact(s.installedNow, d.installedVersion)
+            // Android compares versionCode, not versionName, so on a conflict both numbers are
+            // shown: "1.0.0" over "1.0.0" looks like a bug until the codes are visible.
+            val codes = d.conflict != ConflictKind.None
+            if (d.versionName.isNotEmpty()) {
+                Fact(s.version, if (codes) versionWithCode(d.versionName, d.versionCode) else d.versionName)
+            }
+            if (d.installedVersion != null) {
+                Fact(s.installedNow, if (codes) versionWithCode(d.installedVersion, d.installedCode) else d.installedVersion)
+            }
             if (d.splitCount > 1) Fact(s.splits, d.splitCount.toString())
         }
         VersionNote(d, s)
@@ -355,6 +394,7 @@ private fun ReadyCard(d: PackageDetails, canInstall: Boolean, s: Strings, action
                 } else {
                     Button(onClick = actions::install, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.install, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
                 }
+                UninstallNote(uninstallError, s)
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = actions::reset, modifier = Modifier.fillMaxWidth()) { Text(s.cancel) }
             }
@@ -391,7 +431,7 @@ private fun SuccessCard(d: PackageDetails, s: Strings, actions: Actions) {
 }
 
 @Composable
-private fun FailedCard(p: Phase.Failed, s: Strings, actions: Actions) {
+private fun FailedCard(p: Phase.Failed, uninstallError: UninstallError, s: Strings, actions: Actions) {
     val msg = when (p.reason) {
         FailReason.Blocked -> s.failBlocked
         FailReason.Conflict -> s.failConflict
@@ -413,12 +453,26 @@ private fun FailedCard(p: Phase.Failed, s: Strings, actions: Actions) {
             RoundIcon(Icons.Default.Close, 84)
             Text(s.failedTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Text(msg, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlignCenter = true)
+            val failed = p.details
+            if (offerUninstall && failed != null) {
+                // A same-name downgrade only explains itself once the versionCode sits next to the name.
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    if (failed.versionName.isNotEmpty()) {
+                        Fact(s.version, versionWithCode(failed.versionName, failed.versionCode))
+                    }
+                    failed.installedVersion?.let { Fact(s.installedNow, versionWithCode(it, failed.installedCode)) }
+                }
+            }
             if (p.detail.isNotEmpty() && p.reason == FailReason.Other) {
                 Text(p.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlignCenter = true)
             }
             Spacer(Modifier.height(4.dp))
             if (offerUninstall) {
                 Button(onClick = actions::uninstallAndInstall, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.uninstallAndInstall, fontWeight = FontWeight.SemiBold) }
+                UninstallNote(uninstallError, s)
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = actions::reset, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(18.dp)) { Text(s.tryAgain) }
             } else {
