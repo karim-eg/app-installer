@@ -5,6 +5,9 @@
     <uses-permission
         android:name="android.permission.REQUEST_INSTALL_PACKAGES"
         tools:ignore="RequestInstallPackagesPolicy" />
+    <!-- Needed to open Android's uninstall screen (ACTION_DELETE) for the installed copy of a
+         picked file. Without it the intent is refused and the button does nothing. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.INTERNET" />
 
     <queries>

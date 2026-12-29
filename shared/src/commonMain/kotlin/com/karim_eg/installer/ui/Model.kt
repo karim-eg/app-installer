@@ -40,6 +40,17 @@ enum class VersionRelation { NotInstalled, Newer, Same, Older, Unknown }
 /** Why Android will refuse this file over the copy already installed. */
 enum class ConflictKind { None, Signature, Downgrade, Both }
 
+/** Why the "Uninstall and install" button could not open Android's uninstall screen. */
+enum class UninstallError {
+    None,
+
+    /** The picked file is this installer itself: an app cannot remove itself. */
+    Self,
+
+    /** The system uninstall screen refused to open. */
+    Failed,
+}
+
 data class PackageDetails(
     val fileName: String,
     val kind: PackageKind,
@@ -117,6 +128,8 @@ data class UiState(
     val batch: List<BatchItem> = emptyList(),
     val batchRunning: Boolean = false,
     val batchProgress: Float = 0f,
+    /** Set when "Uninstall and install" could not start, so the card can say why. */
+    val uninstallError: UninstallError = UninstallError.None,
 )
 
 interface Actions {
