@@ -16,3 +16,11 @@
 -keep class com.android.apksig.** { *; }
 -keep @interface com.android.apksig.internal.asn1.** { *; }
 -dontwarn com.android.apksig.**
+
+# okhttp arrives with the Vungle SDK, which the Liftoff adapter pulls in. Its optional TLS providers - BouncyCastle,
+# Conscrypt and OpenJSSE - are desktop JVM only and are never on Android, so R8's missing-class check fails the whole
+# release build unless they are waved through. This is exactly the list AGP writes to
+# app/build/outputs/mapping/release/missing_rules.txt when it fails.
+-dontwarn org.bouncycastle.jsse.**
+-dontwarn org.conscrypt.**
+-dontwarn org.openjsse.**
