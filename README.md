@@ -24,11 +24,9 @@ Don't forget to <a href="https://github.com/karim-eg/app-installer">Star</a> the
 
 Current screenshots:
 
-| Install | File details | Batch install |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/current-en-install.jpg" width="180" alt="Install screen"> | <img src="docs/screenshots/current-en-file-details.jpg" width="180" alt="File details"> | <img src="docs/screenshots/current-en-batch-install.jpg" width="180" alt="Batch install"> |
-| History | Settings | |
-| <img src="docs/screenshots/current-en-history.jpg" width="180" alt="Install history"> | <img src="docs/screenshots/current-en-settings.jpg" width="180" alt="Settings"> | |
+| App Info | File details | Install | History | Settings |
+|:--:|:--:|:--:|:--:|:--:|
+| <img src="docs/screenshots/img1.jpg" width="180" alt="Install screen"> | <img src="docs/screenshots/img2.jpg" width="180" alt="File details"> | <img src="docs/screenshots/img3.jpg" width="180" alt="install"> | <img src="docs/screenshots/img4.jpg" width="180" alt="Install history"> | <img src="docs/screenshots/img5.jpg" width="180" alt="Settings"> | |
 
 ## What it does
 
