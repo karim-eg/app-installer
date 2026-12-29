@@ -30,8 +30,12 @@ import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 
 
+/**
+ * @param compact the short strip used inside a list row and above the Install button: one line, no
+ * body, no media, and shorter than a standard button.
+ */
 @Composable
-fun NativeAdSlot(arabic: Boolean, dark: Boolean, unitId: String) {
+fun NativeAdSlot(arabic: Boolean, dark: Boolean, unitId: String, compact: Boolean = false) {
     val ctx = LocalContext.current
     var ad by remember { mutableStateOf<NativeAd?>(null) }
     DisposableEffect(unitId) {
@@ -50,9 +54,83 @@ fun NativeAdSlot(arabic: Boolean, dark: Boolean, unitId: String) {
     val current = ad ?: return
     AndroidView(
         modifier = Modifier.fillMaxWidth(),
-        factory = { buildView(it, dark, arabic) },
-        update = { bind(it, current) },
+        factory = { if (compact) buildCompactView(it, dark, arabic) else buildView(it, dark, arabic) },
+        update = { if (compact) bindCompact(it, current) else bind(it, current) },
     )
+}
+
+/**
+ * The compact form: icon, one headline line, the call to action and the "Ad" badge in a single row.
+ * It stays under the height of the app's 56dp buttons and carries no media, so it can sit between a
+ * list's rows or right above the Install button without pushing anything around.
+ */
+private fun buildCompactView(c: Context, dark: Boolean, arabic: Boolean): NativeAdView {
+    val card = if (dark) "#1B1F29".toColorInt() else "#F1F3F8".toColorInt()
+    val text = if (dark) "#ECEEF5".toColorInt() else "#14171F".toColorInt()
+    val primary = if (dark) "#3DDC84".toColorInt() else "#00794A".toColorInt()
+    val onPrimary = if (dark) "#002111".toColorInt() else Color.WHITE
+    val amber = "#3DDC84".toColorInt()
+
+    val root = NativeAdView(c)
+    root.layoutParams = ViewGroup.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+    )
+    root.layoutDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+    root.background =
+        GradientDrawable().apply { setColor(card); cornerRadius = dp(c, 14).toFloat() }
+
+    val row = LinearLayout(c).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(c, 10), dp(c, 6), dp(c, 10), dp(c, 6))
+    }
+    val icon = ImageView(c).apply {
+        layoutParams = LinearLayout.LayoutParams(dp(c, 24), dp(c, 24)); adjustViewBounds = true
+    }
+    val headline = TextView(c).apply {
+        setTextColor(text); setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        setPadding(dp(c, 8), 0, dp(c, 8), 0)
+        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+    }
+    val cta = TextView(c).apply {
+        setTextColor(onPrimary); setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+        gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        maxWidth = dp(c, 92)
+        setPadding(dp(c, 10), dp(c, 4), dp(c, 10), dp(c, 4))
+        background = GradientDrawable().apply { setColor(primary); cornerRadius = dp(c, 10).toFloat() }
+    }
+    val badge = TextView(c).apply {
+        this.text = if (arabic) "إعلان" else "Ad"
+        setTextColor("#2B1A00".toColorInt()); setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+        setPadding(dp(c, 6), dp(c, 1), dp(c, 6), dp(c, 1))
+        background = GradientDrawable().apply { setColor(amber); cornerRadius = dp(c, 6).toFloat() }
+    }
+    row.addView(icon); row.addView(headline); row.addView(cta); row.addView(badge)
+    root.addView(row)
+    root.iconView = icon; root.headlineView = headline; root.callToActionView = cta
+    return root
+}
+
+private fun bindCompact(v: NativeAdView, ad: NativeAd) {
+    (v.headlineView as TextView).text = ad.headline
+    (v.iconView as ImageView).apply {
+        val d = ad.icon?.drawable
+        if (d != null) {
+            setImageDrawable(d); visibility = View.VISIBLE
+        } else visibility = View.GONE
+    }
+    (v.callToActionView as TextView).apply {
+        val t = ad.callToAction
+        if (t.isNullOrBlank()) {
+            visibility = View.GONE
+        } else {
+            text = t; visibility = View.VISIBLE
+        }
+    }
+    v.setNativeAd(ad)
 }
 
 private fun dp(c: Context, v: Int) =

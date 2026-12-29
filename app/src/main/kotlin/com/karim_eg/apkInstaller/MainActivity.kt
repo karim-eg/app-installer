@@ -12,6 +12,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.karim_eg.installer.ui.Actions
+import com.karim_eg.installer.ui.AdPlacement
 import com.karim_eg.installer.ui.InstallerApp
 import com.karim_eg.installer.ui.Lang
 import com.karim_eg.installer.ui.ThemeMode
@@ -59,11 +60,15 @@ class MainActivity : ComponentActivity() {
             InstallerApp(
                 state.copy(privacyOptionsRequired = privacyRequired),
                 actions
-            ) { history ->
+            ) { placement ->
                 if (canAds) NativeAdSlot(
-                    state.arabic,
-                    dark,
-                    if (history) BuildConfig.HISTORY_NATIVE_AD_UNIT_ID else BuildConfig.NATIVE_AD_UNIT_ID
+                    arabic = state.arabic,
+                    dark = dark,
+                    unitId = when (placement) {
+                        AdPlacement.HistoryRow -> BuildConfig.HISTORY_NATIVE_AD_UNIT_ID
+                        else -> BuildConfig.NATIVE_AD_UNIT_ID
+                    },
+                    compact = placement != AdPlacement.HomeBottom,
                 )
             }
         }

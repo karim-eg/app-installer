@@ -79,7 +79,7 @@ private fun mb(bytes: Long, unit: String): String {
 fun InstallerApp(
     state: UiState,
     actions: Actions,
-    adSlot: @Composable (history: Boolean) -> Unit,
+    adSlot: @Composable (AdPlacement) -> Unit,
 ) {
     val s = if (state.arabic) ArStrings else EnStrings
     val dark = when (state.theme) {
@@ -116,8 +116,8 @@ fun InstallerApp(
             ) { padding ->
                 Box(Modifier.padding(padding).fillMaxSize()) {
                     when (tab) {
-                        0 -> HomeTab(state, actions, s) { adSlot(false) }
-                        1 -> HistoryTab(state, actions, s) { adSlot(true) }
+                        0 -> HomeTab(state, actions, s) { adSlot(it) }
+                        1 -> HistoryTab(state, actions, s) { adSlot(it) }
                         else -> SettingsTab(state, actions, s)
                     }
                 }
@@ -151,7 +151,7 @@ private fun androidx.compose.foundation.layout.RowScope.NavItem(
 }
 
 @Composable
-private fun HomeTab(state: UiState, actions: Actions, s: Strings, adSlot: @Composable () -> Unit) {
+private fun HomeTab(state: UiState, actions: Actions, s: Strings, adSlot: @Composable (AdPlacement) -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
@@ -170,13 +170,13 @@ private fun HomeTab(state: UiState, actions: Actions, s: Strings, adSlot: @Compo
                         Text(s.analyzing, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
-                is Phase.Ready -> ReadyCard(p.details, state.canInstall, state.uninstallError, s, actions)
+                is Phase.Ready -> ReadyCard(p.details, state.canInstall, state.uninstallError, s, actions) { adSlot(AdPlacement.InstallStrip) }
                 is Phase.Installing -> InstallingCard(p, s)
                 is Phase.Success -> SuccessCard(p.details, s, actions)
                 is Phase.Failed -> FailedCard(p, state.uninstallError, s, actions)
             }
         }
-        item { adSlot() }
+        item { adSlot(AdPlacement.HomeBottom) }
     }
 }
 
@@ -338,6 +338,7 @@ private fun ReadyCard(
     uninstallError: UninstallError,
     s: Strings,
     actions: Actions,
+    adSlot: @Composable () -> Unit,
 ) {
     BigCard {
         AppHeader(d)
@@ -387,6 +388,9 @@ private fun ReadyCard(
                 TextButton(onClick = actions::reset, modifier = Modifier.fillMaxWidth()) { Text(s.cancel) }
             }
             else -> {
+                // A compact native strip directly above the Install button, the placement Karim asked
+                // for. It draws nothing at all when no ad filled, so the button keeps its position.
+                Box(Modifier.fillMaxWidth().padding(bottom = 10.dp)) { adSlot() }
                 if (d.conflict != ConflictKind.None) {
                     Button(onClick = actions::uninstallAndInstall, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(18.dp)) { Text(s.uninstallAndInstall, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
                     Spacer(Modifier.height(8.dp))
@@ -483,7 +487,7 @@ private fun FailedCard(p: Phase.Failed, uninstallError: UninstallError, s: Strin
 }
 
 @Composable
-private fun HistoryTab(state: UiState, actions: Actions, s: Strings, adSlot: @Composable () -> Unit) {
+private fun HistoryTab(state: UiState, actions: Actions, s: Strings, adSlot: @Composable (AdPlacement) -> Unit) {
     var ask by remember { mutableStateOf(false) }
     if (state.history.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -506,6 +510,9 @@ private fun HistoryTab(state: UiState, actions: Actions, s: Strings, adSlot: @Co
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             ) {
                 Column(Modifier.padding(vertical = 8.dp)) {
+                    // The ad is a row of this list, after the second entry, instead of a block pinned
+                    // under it: a list that keeps growing used to push the ad out of sight for good.
+                    val adAfter = if (state.history.size > 2) 1 else state.history.lastIndex
                     state.history.forEachIndexed { i, h ->
                         if (i > 0) androidx.compose.material3.HorizontalDivider(
                             Modifier.padding(horizontal = 16.dp),
@@ -532,11 +539,15 @@ private fun HistoryTab(state: UiState, actions: Actions, s: Strings, adSlot: @Co
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        if (i == adAfter) {
+                            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                adSlot(AdPlacement.HistoryRow)
+                            }
+                        }
                     }
                 }
             }
         }
-        item { adSlot() }
         item {
             TextButton(onClick = { ask = true }, modifier = Modifier.fillMaxWidth()) { Text(s.historyClear) }
         }

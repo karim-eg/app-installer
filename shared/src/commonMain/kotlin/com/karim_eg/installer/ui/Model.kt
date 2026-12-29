@@ -6,6 +6,12 @@ enum class Lang { System, English, Arabic }
 
 enum class ThemeMode { System, Light, Dark }
 
+/**
+ * Where an ad sits, so the host picks the unit for each spot. The install strip is the compact one
+ * directly above the Install button; the history row rides inside the history list.
+ */
+enum class AdPlacement { HomeBottom, InstallStrip, HistoryRow }
+
 enum class PackageKind(val label: String) {
     Apk("APK"), Xapk("XAPK"), Apks("APKS"), Apkm("APKM"), Aab("AAB"), Unknown("?")
 }
